@@ -321,7 +321,7 @@ class PlayViewModel(
                 ghostAlpha = if (solved) 0f else settings.ghostOpacity.value,
                 edgesOnly = edgesOnly,
                 reveal = reveal,
-                peers = peers,
+                peers = peersForDrawing(),
                 frame = session.spec.frame,
             ),
         )
@@ -503,22 +503,23 @@ class PlayViewModel(
     fun endDrag() {
         val d = drag ?: return
         drag = null
-        session.dragTo(null)
-        session.hold(null)
         val b = session.board
         val g = b.groupOf(d.piece)
         if (trayOpen && trayBounds.contains(d.pointer) && b.members(g).size == 1 && !b.isLocked(g)) {
             if (!d.fromTray) {
-                session.submit(BoardOp.ToTray(d.piece))
+                submitLocal(BoardOp.ToTray(d.piece))
                 haptics.play(HapticEvent.TAP)
             }
-            syncLast(b.members(b.groupOf(d.piece)))
-            updateAnimating()
-            return
+        } else {
+            val dropped = keepOnTable(d.piece, d.current)
+            val op = snap.drop(b, d.piece, dropped, tolerance(), session.spec.frame)
+            commit(op, from = dropped, pivot = session.cut[d.piece].center, durationMs = AppConfig.Motion.SNAP_MS)
         }
-        val dropped = keepOnTable(d.piece, d.current)
-        val op = snap.drop(b, d.piece, dropped, tolerance(), session.spec.frame)
-        commit(op, from = dropped, pivot = session.cut[d.piece].center, durationMs = AppConfig.Motion.SNAP_MS)
+        // Let go only after the move is sent. In a room, others then get the
+        // move before the release, so the piece never falls back to where it
+        // started before gliding to where it was dropped.
+        session.dragTo(null)
+        session.hold(null)
         updateAnimating()
     }
 
@@ -570,14 +571,45 @@ class PlayViewModel(
             }
         }
         rebuildSettleOf()
-        session.submit(op)
-        syncLast(session.board.members(session.board.groupOf(op.piece)))
+        submitLocal(op)
         when {
             op.lock && !wasLocked -> haptics.play(HapticEvent.LOCK)
             op.with.size >= 2 -> haptics.play(HapticEvent.MULTI_SNAP)
             op.with.size == 1 -> haptics.play(HapticEvent.SNAP)
             quietIfAlone -> haptics.play(HapticEvent.TAP)
         }
+    }
+
+    /** Peers whose move has landed, with the live-drag position to stop drawing. */
+    private val settledDrags = HashMap<String, Transform?>()
+
+    private fun peersForDrawing(): List<Peer> =
+        if (settledDrags.isEmpty()) peers
+        else peers.map { p -> if (settledDrags.containsKey(p.id) && settledDrags[p.id] == p.drag) p.copy(drag = null) else p }
+
+    /** True while this player's own op is being applied. */
+    private var applyingLocal = false
+
+    /**
+     * Sends this player's own op. The session may report the change before
+     * submit() returns (the board listener runs immediately on the main
+     * thread), so the op is flagged as local for the duration: its pieces must
+     * not get the glide meant for other players' moves.
+     */
+    private fun submitLocal(op: BoardOp) {
+        applyingLocal = true
+        try {
+            session.submit(op)
+        } finally {
+            applyingLocal = false
+        }
+        // If the change is reported later instead, it finds these pieces already where they are.
+        val b = session.board
+        val piece = when (op) {
+            is BoardOp.Drop -> op.piece
+            is BoardOp.ToTray -> op.piece
+        }
+        syncLast(b.members(b.groupOf(piece)))
     }
 
     /** Keeps a dropped group's held piece on the table. */
@@ -639,6 +671,12 @@ class PlayViewModel(
 
     /** Pieces that moved without this player doing it glide instead of jumping. */
     private fun glideRemoteMoves() {
+        // This player's own move: it was already shown under the finger and
+        // animated by commit(), so just record where everything is now.
+        if (applyingLocal) {
+            syncLast(null)
+            return
+        }
         val b = session.board
         val n = b.pieceCount
         val moved = HashMap<Int, MutableList<Int>>()
@@ -656,6 +694,12 @@ class PlayViewModel(
             count++
         }
         syncLast(null)
+        // A peer's move has landed: stop drawing their group at their last live-drag
+        // position (it can be a little stale) until they send a new one.
+        for (p in peers) {
+            val held = p.holding ?: continue
+            if (p.drag != null && b.groupOf(held) in moved) settledDrags[p.id] = p.drag
+        }
         if (count == 0 || count > 200) return
         val now = System.nanoTime()
         for ((g, pieces) in moved) {
@@ -672,6 +716,8 @@ class PlayViewModel(
     private fun onPeers(list: List<Peer>) {
         val before = peers
         peers = list
+        // A new live-drag position (or none) means the peer has moved on from the landed move.
+        settledDrags.entries.removeAll { (id, drag) -> list.none { it.id == id && it.drag == drag } }
         val b = session.board
         for (p in list) {
             val drag = p.drag ?: continue
