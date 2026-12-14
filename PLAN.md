@@ -31,7 +31,8 @@ Built and running: M0–M3 and M5 in full, most of M4. Setup steps are in `SETUP
   - No `RoomTracker` sweep on launch and no "rounds" yet. Abandoned rooms are
     removed by `tools/room-cleanup`.
 - **Not done yet:**
-  - Gather edges, and colour sorting in the tray.
+  - Colour sorting in the tray. (Edge-piece helpers were removed by choice: finding the
+    edges is part of the puzzle.)
   - Play-screen "⋯" sheet. Ghost opacity, the timer and the table are in Settings.
   - Share image on completion.
   - Remote Config kill-switch.
@@ -68,7 +69,7 @@ Pure Jigsaw):
 | Choice of piece count | v1: 12 to 1000 (500 online) |
 | Shape styles and variation | v1: Classic, Gentle, Square, plus a Variation slider. Later: Organic, Whimsy |
 | Rotation on/off (difficulty) | v1 |
-| Edge pieces only | v1: tray filter and "Gather edges" |
+| Edge pieces only | Dropped: players find the edges themselves |
 | Tray on/off (pieces start in a tray, or scattered) | v1 |
 | Ghost image with adjustable opacity | v1 |
 | Peek at the full picture | v1 (press and hold) |
@@ -570,9 +571,10 @@ read in order to join. The photo and the moves stay visible to members only.
 
 **Play**
 - **Top left:** back.
-- **Top right:** Peek (press and hold shows the whole picture on glass) and "⋯", a sheet with:
-  ghost-image opacity, edges only, gather edges, table colour, frame, restart, show timer.
-- **Bottom:** a glass tray handle. Swipe up for the tray, with filter chips (All · Edges;
+- **Bottom bar:** Peek (press and hold shows the whole picture on glass), next to the tray and
+  fit buttons. **Top right:** "⋯", a sheet with:
+  ghost-image opacity, table colour, frame, restart, show timer.
+- **Bottom:** a glass tray handle. Swipe up for the tray, with filter chips (colour
   colour sorting later). Drag pieces out onto the table.
 - **Together:** avatar dots in their seat colours at the top centre. Tap them for the code,
   sharing and the player list.
@@ -713,7 +715,7 @@ Compile-time tunables stay in `AppConfig`.
 - The library with autosave and resume, and the completion screen.
 
 **M4 Play aids and settings**
-- The tray with edges filter, Gather edges, Peek and rotation mode.
+- The tray, Peek and rotation mode.
 - Table colours, the Settings screen, glass tiers and reduce transparency.
 
 **M5 Together**

@@ -39,7 +39,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.BorderOuter
 import androidx.compose.material.icons.rounded.FitScreen
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Visibility
@@ -83,6 +82,8 @@ import com.example.puttogether.ui.glass.GlassHost
 import com.example.puttogether.ui.glass.GlassIconButton
 import com.example.puttogether.ui.glass.GlassPill
 import com.example.puttogether.ui.glass.GlassShapes
+import com.example.puttogether.ui.glass.LocalHaptics
+import com.example.puttogether.haptics.HapticEvent
 import com.example.puttogether.ui.glass.GlassSurface
 import com.example.puttogether.ui.glass.PillButton
 import com.example.puttogether.ui.theme.TableBackground
@@ -152,7 +153,7 @@ private fun BoardCanvas(vm: PlayViewModel, anchor: BoardAnchor) {
             .boardGestures(vm, slop, doubleTapRadius),
     ) {
         // Reading these makes the canvas redraw when they change.
-        vm.frameTick; vm.boardTick; vm.camera; vm.drag; vm.edgesOnly; vm.peers
+        vm.frameTick; vm.boardTick; vm.camera; vm.drag; vm.peers
         drawIntoCanvas { vm.draw(it.nativeCanvas) }
     }
 }
@@ -248,7 +249,7 @@ private fun PlayChrome(
     var peeking by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize().padding(insets)) {
-        // Top: back, progress, peek.
+        // Top: back and progress.
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).alpha(dim),
             verticalAlignment = Alignment.CenterVertically,
@@ -258,7 +259,8 @@ private fun PlayChrome(
             Spacer(Modifier.weight(1f))
             ProgressPill(vm.progress, if (showTimer) vm.elapsedShownMs else null, vm.solved)
             Spacer(Modifier.weight(1f))
-            PeekButton(onPeek = { peeking = it })
+            // Balances the back button so the progress pill stays centred.
+            Spacer(Modifier.size(48.dp))
         }
         if (roomBar != null) {
             Box(Modifier.align(Alignment.TopCenter).padding(top = 68.dp).alpha(dim)) { roomBar() }
@@ -279,7 +281,7 @@ private fun PlayChrome(
             }
             GlassPill(Modifier.alpha(dim)) {
                 ToolButton(Icons.Rounded.Inventory2, if (vm.trayOpen) "Hide tray" else "Show tray", vm.trayOpen, badge = vm.trayPieces.size) { vm.toggleTray() }
-                ToolButton(Icons.Rounded.BorderOuter, "Edge pieces only", vm.edgesOnly) { vm.edgesOnly = !vm.edgesOnly }
+                PeekButton(peeking, onPeek = { peeking = it })
                 ToolButton(Icons.Rounded.FitScreen, "Fit to screen", false) { vm.fitAll() }
             }
         }
@@ -332,24 +334,27 @@ private fun ProgressPill(progress: Float, elapsedMs: Long?, solved: Boolean) {
     }
 }
 
+/** Shows the finished picture for as long as it's held. Lives in the bottom bar. */
 @Composable
-private fun PeekButton(onPeek: (Boolean) -> Unit) {
-    GlassSurface(Modifier.size(48.dp), GlassShapes.Pill) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .semantics { contentDescription = "Hold to see the picture" }
-                .pointerInput(Unit) {
-                    detectTapGestures(onPress = {
-                        onPeek(true)
-                        tryAwaitRelease()
-                        onPeek(false)
-                    })
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Rounded.Visibility, null, tint = AppConfig.Palette.OnGlass, modifier = Modifier.size(22.dp))
-        }
+private fun PeekButton(peeking: Boolean, onPeek: (Boolean) -> Unit) {
+    val haptics = LocalHaptics.current
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(if (peeking) AppConfig.Palette.Accent.copy(alpha = 0.22f) else AppConfig.Palette.OnGlass.copy(alpha = 0f))
+            .semantics { contentDescription = "Hold to see the picture" }
+            .pointerInput(Unit) {
+                detectTapGestures(onPress = {
+                    haptics.play(HapticEvent.TAP)
+                    onPeek(true)
+                    tryAwaitRelease()
+                    onPeek(false)
+                })
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Rounded.Visibility, null, tint = AppConfig.Palette.OnGlass, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -395,9 +400,7 @@ private fun ToolButton(
  */
 @Composable
 private fun Tray(vm: PlayViewModel, anchor: BoardAnchor) {
-    val pieces = vm.trayPieces.let { list ->
-        if (vm.edgesOnly) list.filter { vm.session.cut[it].isEdge } else list
-    }
+    val pieces = vm.trayPieces
     val slop = LocalViewConfiguration.current.touchSlop
     GlassSurface(
         Modifier
@@ -411,7 +414,7 @@ private fun Tray(vm: PlayViewModel, anchor: BoardAnchor) {
     ) {
         if (pieces.isEmpty()) {
             Text(
-                if (vm.trayPieces.isEmpty()) "Drop a piece here to put it away" else "No edge pieces in the tray",
+                "Drop a piece here to put it away",
                 style = MaterialTheme.typography.labelMedium,
                 color = AppConfig.Palette.OnGlassDim,
                 modifier = Modifier.align(Alignment.Center),

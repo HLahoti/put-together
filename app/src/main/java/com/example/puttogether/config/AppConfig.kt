@@ -105,9 +105,6 @@ object AppConfig {
         /** Double tap zooms in by this factor (and back out to fit). */
         const val DOUBLE_TAP_ZOOM: Float = 2.5f
 
-        /** Interior pieces fade to this when "Edges only" is on. */
-        const val FILTERED_ALPHA: Float = 0.18f
-
         /** Frame outline and fill. */
         val FRAME_STROKE: Color = Color(0x33FFFFFF)
         val FRAME_FILL: Color = Color(0x14000000)

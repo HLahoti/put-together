@@ -22,7 +22,6 @@ class RenderFrame(
     val settleOf: IntArray,
     val now: Long,
     val ghostAlpha: Float,
-    val edgesOnly: Boolean,
     val reveal: Float,
     val peers: List<Peer>,
     val frame: Boolean,
@@ -39,9 +38,6 @@ class BoardRenderer(
     private val image: Bitmap,
 ) {
     private val spritePaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-    private val dimPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply {
-        alpha = (AppConfig.Board.FILTERED_ALPHA * 255).toInt()
-    }
     private val shadowPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply { color = android.graphics.Color.BLACK }
     private val ghostPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val framePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -79,12 +75,11 @@ class BoardRenderer(
             val peer = heldByPeers[g]
             // Another player's held group follows their live drag, when they share it.
             val t = peer?.drag ?: f.board.transform(g)
-            val dim = f.edgesOnly && members.size == 1 && !locked && !cut[members[0]].isEdge
             if (!locked) {
-                shadowPaint.alpha = (AppConfig.Board.SHADOW_ALPHA * 255 * if (dim) AppConfig.Board.FILTERED_ALPHA else 1f).toInt()
+                shadowPaint.alpha = (AppConfig.Board.SHADOW_ALPHA * 255).toInt()
                 drawPieces(c, members, t, f, shadow = true, offset = AppConfig.Board.SHADOW_OFFSET)
             }
-            drawPieces(c, members, t, f, shadow = false, paint = if (dim) dimPaint else spritePaint)
+            drawPieces(c, members, t, f, shadow = false, paint = spritePaint)
             if (peer != null) outline(c, members, t, f, peer)
         }
 

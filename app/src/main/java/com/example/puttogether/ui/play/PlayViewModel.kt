@@ -90,7 +90,6 @@ class PlayViewModel(
     var trayPieces by mutableStateOf<List<Int>>(emptyList())
         private set
     var trayOpen by mutableStateOf(false)
-    var edgesOnly by mutableStateOf(false)
     var progress by mutableFloatStateOf(0f)
         private set
     var solved by mutableStateOf(false)
@@ -319,7 +318,6 @@ class PlayViewModel(
                 settleOf = settleOf,
                 now = System.nanoTime(),
                 ghostAlpha = if (solved) 0f else settings.ghostOpacity.value,
-                edgesOnly = edgesOnly,
                 reveal = reveal,
                 peers = peersForDrawing(),
                 frame = session.spec.frame,
