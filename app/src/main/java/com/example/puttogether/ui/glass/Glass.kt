@@ -16,7 +16,10 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,7 +45,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.puttogether.config.AppConfig
@@ -166,9 +169,9 @@ fun GlassPill(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
-    GlassSurface(modifier.height(AppConfig.Glass.PILL_HEIGHT), GlassShapes.Pill) {
+    GlassSurface(modifier.heightIn(min = AppConfig.Glass.PILL_HEIGHT), GlassShapes.Pill) {
         Row(
-            Modifier.padding(horizontal = 6.dp).align(Alignment.Center),
+            Modifier.padding(horizontal = 6.dp, vertical = 4.dp).align(Alignment.Center),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             content = content,
@@ -228,7 +231,7 @@ fun PillButton(
     val fg = if (accent) AppConfig.Palette.OnAccent else AppConfig.Palette.OnGlass
     Row(
         modifier
-            .height(44.dp)
+            .heightIn(min = 44.dp)
             .clip(shape)
             .then(if (accent) Modifier.background(AppConfig.Palette.Accent) else Modifier)
             .alpha(if (enabled) 1f else 0.45f)
@@ -236,7 +239,7 @@ fun PillButton(
                 haptics.play(HapticEvent.TAP)
                 onClick()
             }
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = 18.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -244,7 +247,7 @@ fun PillButton(
             Icon(icon, null, tint = fg, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, color = fg, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, color = fg, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
 
@@ -265,7 +268,7 @@ fun GlassTab(
     val fg = if (selected) AppConfig.Palette.OnGlass else AppConfig.Palette.OnGlassDim
     Row(
         modifier
-            .height(44.dp)
+            .heightIn(min = 44.dp)
             .clip(GlassShapes.Pill)
             .then(if (selected) Modifier.background(AppConfig.Palette.OnGlass.copy(alpha = 0.16f)) else Modifier)
             .selectable(selected = selected, role = Role.Tab) {
@@ -274,7 +277,7 @@ fun GlassTab(
                     onClick()
                 }
             }
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = 18.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -282,7 +285,7 @@ fun GlassTab(
             Icon(icon, null, tint = fg, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, color = fg, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        Text(text, color = fg, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
 
@@ -292,14 +295,14 @@ fun GlassChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mo
     val haptics = LocalHaptics.current
     Box(
         modifier
-            .height(34.dp)
+            .heightIn(min = 34.dp)
             .clip(GlassShapes.Pill)
             .background(if (selected) AppConfig.Palette.Accent else AppConfig.Palette.OnGlass.copy(alpha = 0.08f))
             .clickable(role = Role.RadioButton) {
                 haptics.play(HapticEvent.TAP)
                 onClick()
             }
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 14.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -308,6 +311,37 @@ fun GlassChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mo
             color = if (selected) AppConfig.Palette.OnAccent else AppConfig.Palette.OnGlass,
         )
     }
+}
+
+/**
+ * A row of buttons, right-aligned like a dialog's actions. When they don't all
+ * fit (narrow phones, large system text), they move onto a new line rather
+ * than being squeezed until their labels are cut off.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ActionRow(
+    modifier: Modifier = Modifier,
+    alignment: Alignment.Horizontal = Alignment.End,
+    content: @Composable () -> Unit,
+) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, alignment),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) { content() }
+}
+
+/** A set of chips that wraps onto more lines instead of clipping. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ChipRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) { content() }
 }
 
 /** A labelled slider with the value shown on the right. */

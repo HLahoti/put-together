@@ -35,6 +35,7 @@ import com.example.puttogether.data.GlassMode
 import com.example.puttogether.data.TableStyle
 import com.example.puttogether.data.UserSettings
 import com.example.puttogether.haptics.HapticEvent
+import com.example.puttogether.ui.glass.ChipRow
 import com.example.puttogether.ui.glass.GlassCard
 import com.example.puttogether.ui.glass.GlassChip
 import com.example.puttogether.ui.glass.GlassHost
@@ -104,11 +105,11 @@ fun SettingsScreen(settings: UserSettings, onBack: () -> Unit) {
             GlassCard(cardMod) {
                 GlassLabel("Look")
                 Text("Table", style = MaterialTheme.typography.labelLarge, color = AppConfig.Palette.OnGlass)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ChipRow {
                     TableStyle.entries.forEach { t -> GlassChip(t.label, table == t, onClick = { settings.setTable(t) }) }
                 }
                 Text("Glass", style = MaterialTheme.typography.labelLarge, color = AppConfig.Palette.OnGlass)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ChipRow {
                     GlassChip("Liquid", glass == GlassMode.AUTO, onClick = { settings.setGlassMode(GlassMode.AUTO) })
                     GlassChip("Frosted", glass == GlassMode.FROSTED, onClick = { settings.setGlassMode(GlassMode.FROSTED) })
                     GlassChip("Solid", glass == GlassMode.SOLID, onClick = { settings.setGlassMode(GlassMode.SOLID) })

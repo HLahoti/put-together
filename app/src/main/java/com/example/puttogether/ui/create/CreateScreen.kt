@@ -34,6 +34,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -47,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.example.puttogether.config.AppConfig
 import com.example.puttogether.core.model.CutStyle
 import com.example.puttogether.data.UserSettings
+import com.example.puttogether.ui.glass.ChipRow
 import com.example.puttogether.ui.glass.GlassCard
 import com.example.puttogether.ui.glass.GlassChip
 import com.example.puttogether.ui.glass.GlassHost
@@ -68,11 +71,21 @@ fun CreateScreen(
     actionLabel: String = "Start",
 ) {
     val table by settings.table.collectAsState()
+    val density = LocalDensity.current
+    // Height of the controls card, so the preview sits above it whatever the text size.
+    var controlsHeight by remember { mutableStateOf(300.dp) }
     GlassHost(
         background = { mod ->
             Box(mod) {
                 TableBackground(table, Modifier.fillMaxSize())
-                CropPreview(vm, Modifier.fillMaxSize().statusBarsPadding().padding(top = 64.dp, bottom = 300.dp))
+                CropPreview(
+                    vm,
+                    Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                        .padding(top = 64.dp, bottom = controlsHeight + 24.dp),
+                )
             }
         },
     ) {
@@ -91,7 +104,12 @@ fun CreateScreen(
         }
 
         Column(
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp).widthIn(max = 560.dp),
+            Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(12.dp)
+                .widthIn(max = 560.dp)
+                .onSizeChanged { controlsHeight = with(density) { it.height.toDp() } },
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (error != null) {
@@ -124,10 +142,11 @@ private fun Controls(vm: CreateViewModel, onCreated: (String) -> Unit, actionLab
             steps = (vm.counts.size - 2).coerceAtLeast(0),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlassChip("Classic", vm.style == CutStyle.CLASSIC, onClick = { vm.style = CutStyle.CLASSIC })
-            GlassChip("Gentle", vm.style == CutStyle.GENTLE, onClick = { vm.style = CutStyle.GENTLE })
-            GlassChip("Square", vm.style == CutStyle.SQUARE, onClick = { vm.style = CutStyle.SQUARE })
-            Spacer(Modifier.weight(1f))
+            ChipRow(Modifier.weight(1f)) {
+                GlassChip("Classic", vm.style == CutStyle.CLASSIC, onClick = { vm.style = CutStyle.CLASSIC })
+                GlassChip("Gentle", vm.style == CutStyle.GENTLE, onClick = { vm.style = CutStyle.GENTLE })
+                GlassChip("Square", vm.style == CutStyle.SQUARE, onClick = { vm.style = CutStyle.SQUARE })
+            }
             GlassIconButton(Icons.Rounded.Casino, "New shapes", vm::reroll, glass = false, size = 40.dp)
         }
         AnimatedVisibility(vm.style != CutStyle.SQUARE) {
@@ -146,13 +165,14 @@ private fun Controls(vm: CreateViewModel, onCreated: (String) -> Unit, actionLab
                 GlassSwitchRow("Frame", vm.frame, { vm.frame = it }, hint = "Pieces lock in place when they're in the right spot")
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Start is measured first, so on a tight row it's "More" that wraps, never Start.
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             PillButton(
                 if (more) "Less" else "More",
                 onClick = { more = !more },
                 icon = if (more) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                modifier = Modifier.weight(1f, fill = false),
             )
-            Spacer(Modifier.weight(1f))
             PillButton(
                 if (vm.creating) "Saving…" else actionLabel,
                 onClick = { vm.create(onCreated) },

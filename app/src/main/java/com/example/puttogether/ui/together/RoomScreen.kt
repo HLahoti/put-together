@@ -45,6 +45,7 @@ import com.example.puttogether.core.online.RoomCodes
 import com.example.puttogether.core.online.RoomSession
 import com.example.puttogether.core.online.RoomState
 import com.example.puttogether.core.online.RoomStatus
+import com.example.puttogether.ui.glass.ActionRow
 import com.example.puttogether.ui.glass.GlassCard
 import com.example.puttogether.ui.glass.GlassShapes
 import com.example.puttogether.ui.glass.GlassSurface
@@ -96,8 +97,7 @@ fun RoomScreen(vm: PlayViewModel, c: AppContainer, code: String, onLeft: () -> U
                         enabled = vm.copied != true,
                     )
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Spacer(Modifier.weight(1f))
+                ActionRow(Modifier.fillMaxWidth()) {
                     PillButton("Stay", onClick = { confirmLeave = false })
                     PillButton("Leave", onClick = { confirmLeave = false; leave() }, accent = true)
                 }
@@ -158,7 +158,7 @@ private fun RoomBar(code: String, state: RoomState, expanded: Boolean, onToggle:
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ActionRow(alignment = Alignment.CenterHorizontally) {
                     PillButton("Share code", icon = Icons.Rounded.Share, onClick = {
                         val text = buildString {
                             append("Let's do a jigsaw together in Put Together. Room code: ")

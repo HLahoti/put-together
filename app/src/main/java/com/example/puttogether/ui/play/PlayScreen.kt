@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.puttogether.config.AppConfig
 import com.example.puttogether.data.UserSettings
+import com.example.puttogether.ui.glass.ActionRow
 import com.example.puttogether.ui.glass.GlassCard
 import com.example.puttogether.ui.glass.GlassHost
 import com.example.puttogether.ui.glass.GlassIconButton
@@ -507,9 +508,8 @@ private fun CompletionCard(vm: PlayViewModel, onBack: () -> Unit, onRestarted: (
                 enabled = vm.copied != true,
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        ActionRow(Modifier.fillMaxWidth()) {
             PillButton("Admire", onClick = { vm.showCompletion = false })
-            Spacer(Modifier.weight(1f))
             if (vm.canRestart) PillButton("Again", onClick = { vm.restart(onRestarted) })
             PillButton("Done", onClick = onBack, accent = true)
         }

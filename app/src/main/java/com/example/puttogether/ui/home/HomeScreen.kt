@@ -71,6 +71,7 @@ import com.example.puttogether.data.PuzzleRecord
 import com.example.puttogether.data.UserSettings
 import com.example.puttogether.haptics.HapticEvent
 import com.example.puttogether.image.SampleArt
+import com.example.puttogether.ui.glass.ActionRow
 import com.example.puttogether.ui.glass.GlassCard
 import com.example.puttogether.ui.glass.GlassHost
 import com.example.puttogether.ui.glass.GlassIconButton
@@ -110,7 +111,7 @@ fun HomeScreen(
             Box(mod) {
                 TableBackground(table, Modifier.fillMaxSize())
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(160.dp),
+                    columns = GridCells.Adaptive(140.dp),
                     contentPadding = PaddingValues(
                         start = 16.dp, end = 16.dp,
                         top = insets.calculateTopPadding() + 76.dp,
@@ -174,7 +175,7 @@ fun HomeScreen(
             val record = menuFor ?: return@AnimatedVisibility
             GlassCard(Modifier.widthIn(max = 340.dp).padding(24.dp)) {
                 Text("${record.spec.pieceCount} pieces", style = MaterialTheme.typography.titleMedium, color = AppConfig.Palette.OnGlass)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                ActionRow(Modifier.fillMaxWidth()) {
                     PillButton("Delete", onClick = {
                         scope.launch { library.delete(record.id) }
                         menuFor = null
@@ -183,7 +184,6 @@ fun HomeScreen(
                         scope.launch { library.resetBoard(record.id) }
                         menuFor = null
                     })
-                    Spacer(Modifier.weight(1f))
                     PillButton("Close", onClick = { menuFor = null }, accent = true)
                 }
             }
