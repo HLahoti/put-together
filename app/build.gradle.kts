@@ -35,7 +35,7 @@ android {
         minSdk = 24
         targetSdk = 37
         versionCode = 1
-        versionName = "0.1"
+        versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -59,11 +59,11 @@ android {
     buildTypes {
         release {
             buildConfigField("String", "FIREBASE_EMULATOR_HOST", "\"\"")
-            // Shrink only library code; our own classes (serialized with
-            // kotlinx.serialization) and Firebase are left as they are.
+            // Full R8 shrinking. kotlinx.serialization, Navigation and Firebase
+            // ship their own keep rules. (Limiting it with packageScope broke class
+            // access in coroutines at startup.) Test release builds before publishing.
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
             signingConfig = signingConfigs.findByName("release")
                 ?: signingConfigs.getByName("debug")

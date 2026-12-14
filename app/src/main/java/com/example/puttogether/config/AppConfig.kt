@@ -223,7 +223,7 @@ object AppConfig {
         const val IMAGE_CHUNK_CHARS: Int = 256 * 1024
 
         /** Download page shared with the room code, for friends without the app. */
-        const val DOWNLOAD_URL: String = ""
+        const val DOWNLOAD_URL: String = "https://github.com/HLahoti/put-together/releases/latest"
 
         /**
          * Realtime Database URL. Leave empty to use the one in google-services.json
