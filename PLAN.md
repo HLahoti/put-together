@@ -30,6 +30,9 @@ Built and running: M0–M3 and M5 in full, most of M4. Setup steps are in `SETUP
   - The glass library is Kyant Backdrop 2.0.2, which is now stable, so compileSdk is 37.2.
   - No `RoomTracker` sweep on launch and no "rounds" yet. Abandoned rooms are
     removed by `tools/room-cleanup`.
+- **Web (spike, branch `spike/web-compose`):** `:core` is now Kotlin Multiplatform
+  (JVM for Android, Wasm for browsers), and its tests run on both. `web-spike/` is a
+  throwaway Compose-on-Wasm board for checking option A on real devices; see its README.
 - **Not done yet:**
   - Colour sorting in the tray. (Edge-piece helpers were removed by choice: finding the
     edges is part of the puzzle.)
@@ -125,7 +128,7 @@ Puzzles Epic), and low piece-count caps (Pure Jigsaw stops at 400).
 ### 3.1 Modules
 
 ```
-:core              Kotlin/JVM library. No Android, no Firebase.
+:core              Kotlin Multiplatform library (JVM + Wasm). No Android, no Firebase.
                    Cut generation, board model, snapping, sessions, online interfaces.
 :online-firebase   Android library depending on :core. The only module that imports Firebase.
 :app               Android app: Compose UI, rendering, photo import, storage, haptics, AppContainer.
