@@ -1,0 +1,13 @@
+{
+  "name": "puttogether-rules-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "firebase emulators:exec --only database --project demo-puttogether \"mocha --exit --timeout 20000 rules.test.js\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.5.0",
+    "mocha": "12.0.3"
+  }
+}

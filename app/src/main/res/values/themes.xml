@@ -1,0 +1,11 @@
+<resources>
+    <!--
+        Compose draws every screen; this theme only covers the moment before the
+        first frame (window background, transparent system bars for edge-to-edge).
+    -->
+    <style name="Theme.PutTogether" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/backdrop</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

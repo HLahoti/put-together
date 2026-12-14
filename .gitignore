@@ -1,0 +1,31 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+*/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+.kotlin
+
+# Release signing (see app/build.gradle.kts)
+keystore.properties
+*.jks
+*.keystore
+
+# Node tooling (rules tests, room cleanup)
+node_modules/
+*-debug.log
+
+# Firebase config: per-project, kept out of git (as in ReversiApp)
+app/google-services.json
+.firebaserc
+*service-account*.json

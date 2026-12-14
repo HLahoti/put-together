@@ -1,0 +1,138 @@
+package com.example.puttogether.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.example.puttogether.BuildConfig
+import com.example.puttogether.config.AppConfig
+import com.example.puttogether.core.model.StartLayout
+import com.example.puttogether.data.GlassMode
+import com.example.puttogether.data.TableStyle
+import com.example.puttogether.data.UserSettings
+import com.example.puttogether.haptics.HapticEvent
+import com.example.puttogether.ui.glass.GlassCard
+import com.example.puttogether.ui.glass.GlassChip
+import com.example.puttogether.ui.glass.GlassHost
+import com.example.puttogether.ui.glass.GlassIconButton
+import com.example.puttogether.ui.glass.GlassLabel
+import com.example.puttogether.ui.glass.GlassSlider
+import com.example.puttogether.ui.glass.GlassSwitchRow
+import com.example.puttogether.ui.glass.LocalHaptics
+import com.example.puttogether.ui.theme.TableBackground
+
+@Composable
+fun SettingsScreen(settings: UserSettings, onBack: () -> Unit) {
+    val table by settings.table.collectAsState()
+    val hapticsOn by settings.hapticsOn.collectAsState()
+    val strength by settings.hapticStrength.collectAsState()
+    val glass by settings.glassMode.collectAsState()
+    val snap by settings.snapStrength.collectAsState()
+    val ghost by settings.ghostOpacity.collectAsState()
+    val timer by settings.showTimer.collectAsState()
+    val rotation by settings.defaultRotation.collectAsState()
+    val start by settings.defaultStart.collectAsState()
+    val frame by settings.defaultFrame.collectAsState()
+    val haptics = LocalHaptics.current
+
+    GlassHost(background = { mod -> TableBackground(table, mod) }) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
+                Text("Settings", style = MaterialTheme.typography.headlineSmall, color = AppConfig.Palette.OnGlass)
+            }
+            val cardMod = Modifier.fillMaxWidth().widthIn(max = 560.dp)
+
+            GlassCard(cardMod) {
+                GlassLabel("Feel")
+                GlassSwitchRow("Haptics", hapticsOn, settings::setHapticsOn)
+                if (hapticsOn) {
+                    GlassSlider(
+                        "Haptic strength", "${(strength * 100).toInt()}%", strength,
+                        onValueChange = settings::setHapticStrength,
+                        valueRange = 0.1f..1f,
+                        onValueChangeFinished = { haptics.play(HapticEvent.SNAP) },
+                    )
+                }
+                GlassSlider(
+                    "Snap strength",
+                    when {
+                        snap < 0.85f -> "Precise"
+                        snap < 1.2f -> "Normal"
+                        else -> "Forgiving"
+                    },
+                    snap,
+                    onValueChange = settings::setSnapStrength,
+                    valueRange = 0.6f..1.6f,
+                )
+            }
+
+            GlassCard(cardMod) {
+                GlassLabel("Look")
+                Text("Table", style = MaterialTheme.typography.labelLarge, color = AppConfig.Palette.OnGlass)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TableStyle.entries.forEach { t -> GlassChip(t.label, table == t, onClick = { settings.setTable(t) }) }
+                }
+                Text("Glass", style = MaterialTheme.typography.labelLarge, color = AppConfig.Palette.OnGlass)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    GlassChip("Liquid", glass == GlassMode.AUTO, onClick = { settings.setGlassMode(GlassMode.AUTO) })
+                    GlassChip("Frosted", glass == GlassMode.FROSTED, onClick = { settings.setGlassMode(GlassMode.FROSTED) })
+                    GlassChip("Solid", glass == GlassMode.SOLID, onClick = { settings.setGlassMode(GlassMode.SOLID) })
+                }
+                GlassSlider(
+                    "Picture in the frame",
+                    if (ghost <= 0.01f) "Off" else "${(ghost * 100).toInt()}%",
+                    ghost,
+                    onValueChange = settings::setGhostOpacity,
+                    valueRange = 0f..0.6f,
+                )
+                GlassSwitchRow("Show timer", timer, settings::setShowTimer)
+            }
+
+            GlassCard(cardMod) {
+                GlassLabel("New puzzles start with")
+                GlassSwitchRow("Rotate pieces", rotation, settings::setDefaultRotation)
+                GlassSwitchRow(
+                    "Start in the tray", start == StartLayout.TRAY,
+                    { settings.setDefaultStart(if (it) StartLayout.TRAY else StartLayout.SCATTER) },
+                )
+                GlassSwitchRow("Frame", frame, settings::setDefaultFrame)
+            }
+
+            Box(cardMod.padding(8.dp)) {
+                Text(
+                    "Put Together ${BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = AppConfig.Palette.OnGlassFaint,
+                )
+            }
+        }
+    }
+}

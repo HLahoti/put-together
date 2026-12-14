@@ -1,0 +1,16 @@
+{
+  "name": "puttogether-room-cleanup",
+  "private": true,
+  "type": "module",
+  "bin": "cleanup.js",
+  "scripts": {
+    "cleanup": "node cleanup.js",
+    "test": "firebase emulators:exec --only database --project demo-puttogether \"mocha --exit --timeout 20000 cleanup.test.js\""
+  },
+  "dependencies": {
+    "firebase-admin": "14.6.0"
+  },
+  "devDependencies": {
+    "mocha": "12.0.3"
+  }
+}

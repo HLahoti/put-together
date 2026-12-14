@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches AppConfig.Palette.TableDusk's outer colour, so launch doesn't flash. -->
+    <color name="backdrop">#FF101317</color>
+</resources>
