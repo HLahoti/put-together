@@ -88,6 +88,21 @@ cd tools/room-cleanup && npm install && npm test      # cleanup script on the em
 
 ## 6. Release builds
 
-Release signing works as in ReversiApp. Create `keystore.properties` in the
-project root with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
+Release signing works as in ReversiApp. `keystore.properties` in the project
+root (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) points at
+`app/puttogether-release.jks`. Both are git-ignored. **Back both up
+somewhere safe:** installed copies only accept updates signed with this key.
 Without it, release builds are signed with the debug key.
+
+To publish a new version:
+
+1. Bump `versionCode` (it must go up every time) and `versionName` in `app/build.gradle.kts`.
+2. Build with `./gradlew :app:assembleRelease`, then install it on a phone and test it.
+   R8 shrinks release builds, so a release can fail where a debug build works.
+3. Publish it:
+   ```sh
+   cp app/build/outputs/apk/release/app-release.apk build/PutTogether.apk
+   gh release create vX.Y build/PutTogether.apk --title "Put Together X.Y" --notes "..."
+   ```
+   https://github.com/HLahoti/put-together/releases/latest/download/PutTogether.apk
+   always points at the newest release, and room invites link to it.
