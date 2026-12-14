@@ -30,9 +30,18 @@ Built and running: M0–M3 and M5 in full, most of M4. Setup steps are in `SETUP
   - The glass library is Kyant Backdrop 2.0.2, which is now stable, so compileSdk is 37.2.
   - No `RoomTracker` sweep on launch and no "rounds" yet. Abandoned rooms are
     removed by `tools/room-cleanup`.
-- **Web (spike, branch `spike/web-compose`):** `:core` is now Kotlin Multiplatform
-  (JVM for Android, Wasm for browsers), and its tests run on both. `web-spike/` is a
-  throwaway Compose-on-Wasm board for checking option A on real devices; see its README.
+- **Web (branch `spike/web-compose`):** the whole app runs in the browser: solo puzzles
+  from photos or samples, the library, hosting and joining rooms, keeping a copy, settings.
+  Compose Multiplatform on Wasm (option A, which passed a spike on real devices).
+  - `:core` and `:online-firebase` are Kotlin Multiplatform. `:ui` holds every screen and
+    view model (home, new puzzle, play, lobby, room, settings) and the puzzle library,
+    shared by Android and browser; `:app` and `web/` keep only platform code.
+  - `web/` has its own wiring point, `WebContainer`: IndexedDB for the library, Skia for
+    pictures, the browser's file picker for photos, and one address per screen. It runs on
+    Cloudflare Pages (free) against the same Firebase project and rules.
+  - See `web/README.md` for setup, the interface-by-platform table, sizes and test results.
+  - Live at https://puttogether.pages.dev (deployed with `web/deploy.sh`). `WEB_URL` is set,
+    so the next Android release shares browser links. Still to try: a real iPhone, and Firefox.
 - **Not done yet:**
   - Colour sorting in the tray. (Edge-piece helpers were removed by choice: finding the
     edges is part of the puzzle.)

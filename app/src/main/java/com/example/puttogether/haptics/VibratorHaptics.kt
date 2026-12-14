@@ -7,7 +7,6 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import com.example.puttogether.config.AppConfig
 import com.example.puttogether.data.UserSettings
 import kotlin.math.roundToInt
 
@@ -16,7 +15,7 @@ import kotlin.math.roundToInt
  * LocalHapticFeedback) goes quiet when the system "touch feedback" switch is
  * off; this keeps working either way, and respects the in-app setting instead.
  *
- * Patterns come from [AppConfig.Haptics]. Composition primitives are used when
+ * Patterns come from [HapticPatterns]. Composition primitives are used when
  * the phone supports them (checked once per primitive), then predefined
  * effects, then a plain one-shot.
  */
@@ -37,26 +36,26 @@ class VibratorHaptics(context: Context, private val settings: UserSettings) : Ha
         val vibrator = vibrator ?: return
         if (!settings.hapticsOn.value) return
         val now = SystemClock.uptimeMillis()
-        if (event != HapticEvent.COMPLETE && now - lastAt < AppConfig.Haptics.MIN_GAP_MS) return
+        if (event != HapticEvent.COMPLETE && now - lastAt < HapticPatterns.MIN_GAP_MS) return
         lastAt = now
         val strength = settings.hapticStrength.value.coerceIn(0.1f, 1f)
         runCatching { vibrate(vibrator, patternFor(event), strength) }
     }
 
-    private fun patternFor(event: HapticEvent): AppConfig.Haptics.Pattern = when (event) {
-        HapticEvent.TAP -> AppConfig.Haptics.TAP
-        HapticEvent.PICK_UP -> AppConfig.Haptics.PICK_UP
-        HapticEvent.SNAP -> AppConfig.Haptics.SNAP
-        HapticEvent.MULTI_SNAP -> AppConfig.Haptics.MULTI_SNAP
-        HapticEvent.LOCK -> AppConfig.Haptics.LOCK
-        HapticEvent.BORDER_DONE -> AppConfig.Haptics.BORDER_DONE
-        HapticEvent.COMPLETE -> AppConfig.Haptics.COMPLETE
-        HapticEvent.DENIED -> AppConfig.Haptics.DENIED
-        HapticEvent.PLAYER_JOINED -> AppConfig.Haptics.PLAYER_JOINED
+    private fun patternFor(event: HapticEvent): HapticPatterns.Pattern = when (event) {
+        HapticEvent.TAP -> HapticPatterns.TAP
+        HapticEvent.PICK_UP -> HapticPatterns.PICK_UP
+        HapticEvent.SNAP -> HapticPatterns.SNAP
+        HapticEvent.MULTI_SNAP -> HapticPatterns.MULTI_SNAP
+        HapticEvent.LOCK -> HapticPatterns.LOCK
+        HapticEvent.BORDER_DONE -> HapticPatterns.BORDER_DONE
+        HapticEvent.COMPLETE -> HapticPatterns.COMPLETE
+        HapticEvent.DENIED -> HapticPatterns.DENIED
+        HapticEvent.PLAYER_JOINED -> HapticPatterns.PLAYER_JOINED
     }
 
     @SuppressLint("MissingPermission") // VIBRATE is declared in the manifest.
-    private fun vibrate(vibrator: Vibrator, pattern: AppConfig.Haptics.Pattern, strength: Float) {
+    private fun vibrate(vibrator: Vibrator, pattern: HapticPatterns.Pattern, strength: Float) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val composition = VibrationEffect.startComposition()
             var ok = true

@@ -1,0 +1,6 @@
+# Cloudflare Pages: the app's own addresses all load the app, which reads where it is from the address.
+/r/*       /index.html  200
+/play/*    /index.html  200
+/together  /index.html  200
+/settings  /index.html  200
+/new       /index.html  200

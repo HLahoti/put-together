@@ -74,6 +74,10 @@ firebase emulators:start --only database,auth --project demo-puttogether
 ./gradlew :app:installDebug -PfirebaseEmulatorHost=10.0.2.2        # Android emulator
 ```
 
+The browser version joins the same emulator rooms: run `web/serve.sh --emulator`
+and open `http://localhost:8138/r/CODE` (see `web/README.md`, which also covers
+putting the browser version online).
+
 For a physical phone, run `adb reverse tcp:9000 tcp:9000 && adb reverse tcp:9099 tcp:9099`
 and build with `-PfirebaseEmulatorHost=127.0.0.1`. This only affects debug
 builds; release builds always use the real project.
@@ -81,7 +85,8 @@ builds; release builds always use the real project.
 ## 5. Tests
 
 ```sh
-./gradlew :core:test                                  # puzzle engine, board, snapping, sync (30 tests)
+./gradlew :core:allTests                              # puzzle engine, board, snapping, sync (31 tests, JVM + Wasm)
+./gradlew :online-firebase:allTests                   # what rooms write to the database (Android + Wasm)
 cd rules-tests && npm install && npm test             # database rules on the emulator (32 tests)
 cd tools/room-cleanup && npm install && npm test      # cleanup script on the emulator (4 tests)
 ```

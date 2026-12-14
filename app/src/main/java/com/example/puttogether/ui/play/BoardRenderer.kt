@@ -6,26 +6,10 @@ import android.graphics.Paint
 import android.graphics.RectF
 import androidx.compose.ui.graphics.toArgb
 import com.example.puttogether.config.AppConfig
-import com.example.puttogether.core.board.BoardView
 import com.example.puttogether.core.model.PuzzleCut
 import com.example.puttogether.core.model.Transform
 import com.example.puttogether.core.session.Peer
 import com.example.puttogether.render.PieceSprites
-
-/** Everything one frame of the board needs. */
-class RenderFrame(
-    val board: BoardView,
-    val order: IntArray,
-    val camera: Camera,
-    val drag: Drag?,
-    val settles: List<Settle>,
-    val settleOf: IntArray,
-    val now: Long,
-    val ghostAlpha: Float,
-    val reveal: Float,
-    val peers: List<Peer>,
-    val frame: Boolean,
-)
 
 /**
  * Draws the board onto a native canvas: frame, ghost photo, locked pieces,

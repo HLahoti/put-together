@@ -1,6 +1,9 @@
 package com.example.puttogether.ui
 
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
@@ -15,7 +18,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.puttogether.AppContainer
+import com.example.puttogether.BuildConfig
 import com.example.puttogether.config.AppConfig
+import com.example.puttogether.image.UriPhoto
 import com.example.puttogether.ui.create.CreateScreen
 import com.example.puttogether.ui.create.CreateViewModel
 import com.example.puttogether.ui.create.PictureSource
@@ -39,7 +44,7 @@ import kotlinx.serialization.Serializable
 @Composable
 fun AppRoot(container: AppContainer) {
     val glassMode by container.settings.glassMode.collectAsState()
-    val tier = remember(glassMode) { glassTierFor(glassMode) }
+    val tier = remember(glassMode) { glassTierFor(glassMode, container.bestGlass) }
     PutTogetherTheme {
         CompositionLocalProvider(LocalGlassTier provides tier, LocalHaptics provides container.haptics) {
             AppNav(container)
@@ -58,25 +63,27 @@ private fun AppNav(c: AppContainer) {
         exitTransition = { fadeOut() },
     ) {
         composable<HomeRoute> {
+            val picker = rememberPhotoPicker { nav.navigate(CreateRoute(uri = it.toString())) }
             HomeScreen(
                 library = c.library,
                 settings = c.settings,
                 onOpen = { nav.navigate(PlayRoute(it)) },
-                onPhotoPicked = { nav.navigate(CreateRoute(uri = it.toString())) },
+                onAddPhoto = picker,
                 onSample = { nav.navigate(CreateRoute(sample = it)) },
                 onTogether = { nav.navigate(TogetherNav.Lobby()) },
                 onSettings = { nav.navigate(SettingsRoute) },
             )
         }
         composable<SettingsRoute> {
-            SettingsScreen(c.settings, onBack = { nav.popBackStack() })
+            SettingsScreen(c.settings, version = BuildConfig.VERSION_NAME, hasHaptics = true, onBack = { nav.popBackStack() })
         }
         composable<CreateRoute> { entry ->
             val route = entry.toRoute<CreateRoute>()
             val vm = viewModel {
-                val source = route.uri?.let { PictureSource.Photo(Uri.parse(it)) } ?: PictureSource.Sample(route.sample)
+                val source = route.uri?.let { PictureSource.FromPhoto(UriPhoto(context.contentResolver, Uri.parse(it))) }
+                    ?: PictureSource.Sample(route.sample)
                 val max = if (route.forRoom) minOf(c.maxPieces, AppConfig.Pieces.MAX_ONLINE) else c.maxPieces
-                CreateViewModel(source, context.contentResolver, c.library, c.cuts, c.settings, max)
+                CreateViewModel(source, c.library, c.codec, c.cuts, c.settings, max)
             }
             CreateScreen(
                 vm = vm,
@@ -96,7 +103,7 @@ private fun AppNav(c: AppContainer) {
         composable<PlayRoute> { entry ->
             val route = entry.toRoute<PlayRoute>()
             val vm = viewModel {
-                PlayViewModel(SoloPuzzleOpener(c.library, c.cuts, route.id), c.settings, c.haptics, c.spriteBudgetBytes, c.appScope)
+                PlayViewModel(SoloPuzzleOpener(c.library, c.cuts, c.codec, route.id), c.settings, c.haptics, c.boardPainters, c.appScope)
             }
             PlayScreen(
                 vm = vm,
@@ -109,4 +116,13 @@ private fun AppNav(c: AppContainer) {
         }
         TogetherNav.graph(this, nav, c)
     }
+}
+
+/** The system photo picker (images only); returns the function that opens it. */
+@Composable
+fun rememberPhotoPicker(onPicked: (Uri) -> Unit): () -> Unit {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) onPicked(uri)
+    }
+    return { launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 }

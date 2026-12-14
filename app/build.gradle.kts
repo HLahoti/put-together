@@ -86,6 +86,7 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":ui"))
     implementation(project(":online-firebase"))
 
     implementation(libs.androidx.core.ktx)

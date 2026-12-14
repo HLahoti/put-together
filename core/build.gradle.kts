@@ -27,6 +27,11 @@ kotlin {
         nodejs()
     }
 
+    sourceSets.named("wasmJsMain") {
+        // js(), JsAny and friends: stable enough for this, and only used here.
+        languageSettings.optIn("kotlin.js.ExperimentalWasmJsInterop")
+    }
+
     sourceSets {
         commonMain.dependencies {
             api(libs.kotlinx.coroutines.core)

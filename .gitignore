@@ -29,3 +29,9 @@ node_modules/
 app/google-services.json
 .firebaserc
 *service-account*.json
+
+# Browser version: per-project Firebase web config (see web/src/wasmJsMain/resources/config.example.js)
+web/src/wasmJsMain/resources/config.js
+
+# Wrangler (Cloudflare deploy tool) local cache
+.wrangler/

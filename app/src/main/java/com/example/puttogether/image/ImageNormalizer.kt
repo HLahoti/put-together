@@ -10,13 +10,13 @@ import android.net.Uri
 import android.os.Build
 import androidx.exifinterface.media.ExifInterface
 import java.io.ByteArrayOutputStream
-import java.security.MessageDigest
 import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
  * Turns whatever the photo picker hands back into a clean, upright,
- * size-capped bitmap, and re-encodes it as WebP. Re-encoding drops EXIF data,
+ * size-capped bitmap, and re-encodes it as WebP. The shared screens reach it
+ * through [AndroidPictureCodec] and [UriPhoto]. Re-encoding drops EXIF data,
  * so a photo's GPS location never leaves the phone when it's shared to a room.
  */
 object ImageNormalizer {
@@ -49,10 +49,6 @@ object ImageNormalizer {
         return scaleDown(rotate(raw, orientation), maxEdge)
     }
 
-    /** Decodes an image file we stored ourselves. */
-    fun decodeFile(path: String): Bitmap? =
-        BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 })
-
     fun crop(src: Bitmap, rect: Rect): Bitmap {
         val r = Rect(rect).apply { intersect(0, 0, src.width, src.height) }
         if (r.left == 0 && r.top == 0 && r.width() == src.width && r.height() == src.height) return src
@@ -82,9 +78,6 @@ object ImageNormalizer {
         bitmap.compress(format, quality, out)
         return out.toByteArray()
     }
-
-    fun sha256(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     private fun ensureArgb(b: Bitmap): Bitmap =
         if (b.config == Bitmap.Config.ARGB_8888) b else b.copy(Bitmap.Config.ARGB_8888, false)

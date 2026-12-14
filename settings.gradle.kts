@@ -45,7 +45,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "PutTogether"
-include(":app", ":core", ":online-firebase")
+include(":app", ":core", ":ui", ":online-firebase", ":web")
 
-// Throwaway browser test of the web version (see web-spike/README.md).
-include(":web-spike")

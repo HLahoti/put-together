@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#101317">
+    <title>Put Together</title>
+    <style>
+        html, body { margin: 0; height: 100%; overflow: hidden; background: #101317; }
+        /* The board handles every gesture itself: no browser scrolling, zooming or pull-to-refresh. */
+        body { touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+        #message {
+            position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+            padding: 24px; text-align: center; color: #f4f6f8; font: 16px/1.5 -apple-system, system-ui, sans-serif;
+        }
+    </style>
+    <!-- Which Firebase project to use (see config.example.js). Optional: without it, the page explains that rooms aren't set up. -->
+    <script src="/config.js"></script>
+</head>
+<body>
+<div id="message">Loading…</div>
+<script>
+    // Kotlin/Wasm needs WebAssembly garbage collection (Chrome 119+, Firefox 120+, Safari 18.2+).
+    // This tiny module declares one GC struct type: it only validates where WasmGC exists.
+    var gc = typeof WebAssembly === "object" &&
+        WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 95, 1, 127, 0]));
+    if (gc) {
+        var s = document.createElement("script");
+        // Absolute, so room links (/r/CODE) load the same files.
+        s.src = "/puttogether.js";
+        document.body.appendChild(s);
+    } else {
+        document.getElementById("message").textContent =
+            "This browser is too old for Put Together. It needs Chrome 119+, Firefox 120+ or Safari 18.2+ (iOS 18.2+).";
+    }
+</script>
+</body>
+</html>
