@@ -23,6 +23,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.puttogether.BuildConfig
+import com.example.puttogether.R
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.res.painterResource
 import com.example.puttogether.config.AppConfig
 import com.example.puttogether.core.model.StartLayout
 import com.example.puttogether.data.GlassMode
@@ -57,8 +63,9 @@ fun SettingsScreen(settings: UserSettings, onBack: () -> Unit) {
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                // Bars outside the scroll, so content never slides under the status bar.
                 .statusBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -126,7 +133,9 @@ fun SettingsScreen(settings: UserSettings, onBack: () -> Unit) {
                 GlassSwitchRow("Frame", frame, settings::setDefaultFrame)
             }
 
-            Box(cardMod.padding(8.dp)) {
+            Row(cardMod.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(R.drawable.logo), contentDescription = null, modifier = Modifier.size(28.dp))
+                Spacer(Modifier.width(10.dp))
                 Text(
                     "Put Together ${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.labelMedium,

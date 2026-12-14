@@ -1,0 +1,12 @@
+<resources>
+    <!--
+        Android 12+ shows a splash screen with the launcher icon's foreground (the
+        logo's pieces) while the app starts; keep it on the app's dark backdrop.
+    -->
+    <style name="Theme.PutTogether" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/backdrop</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground">@color/backdrop</item>
+    </style>
+</resources>
