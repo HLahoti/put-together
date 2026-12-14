@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -244,6 +245,44 @@ fun PillButton(
             Spacer(Modifier.width(8.dp))
         }
         Text(text, color = fg, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * One option in a mode switch (Offline / Together). The selected option is
+ * where you are, not something to press, so it gets a quiet highlight rather
+ * than the accent colour that marks actions.
+ */
+@Composable
+fun GlassTab(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+) {
+    val haptics = LocalHaptics.current
+    val fg = if (selected) AppConfig.Palette.OnGlass else AppConfig.Palette.OnGlassDim
+    Row(
+        modifier
+            .height(44.dp)
+            .clip(GlassShapes.Pill)
+            .then(if (selected) Modifier.background(AppConfig.Palette.OnGlass.copy(alpha = 0.16f)) else Modifier)
+            .selectable(selected = selected, role = Role.Tab) {
+                if (!selected) {
+                    haptics.play(HapticEvent.TAP)
+                    onClick()
+                }
+            }
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        if (icon != null) {
+            Icon(icon, null, tint = fg, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(text, color = fg, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 

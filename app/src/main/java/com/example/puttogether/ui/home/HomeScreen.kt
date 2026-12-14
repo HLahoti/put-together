@@ -10,6 +10,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +28,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -35,7 +38,9 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -53,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -67,6 +73,7 @@ import com.example.puttogether.ui.glass.GlassHost
 import com.example.puttogether.ui.glass.GlassIconButton
 import com.example.puttogether.ui.glass.GlassPill
 import com.example.puttogether.ui.glass.GlassShapes
+import com.example.puttogether.ui.glass.GlassTab
 import com.example.puttogether.ui.glass.LocalHaptics
 import com.example.puttogether.ui.glass.PillButton
 import com.example.puttogether.ui.play.formatElapsed
@@ -113,13 +120,14 @@ fun HomeScreen(
                     if (puzzles.isEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             Text(
-                                "Choose a photo to make your first puzzle, or try a sample.",
+                                "Make a puzzle from one of your photos, or try a sample.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = AppConfig.Palette.OnGlassDim,
                                 modifier = Modifier.padding(vertical = 8.dp),
                             )
                         }
                     }
+                    item(key = "add-photo") { AddPhotoTile(onClick = pickPhoto) }
                     items(puzzles, key = { it.id }) { record ->
                         PuzzleTile(library, record, onClick = { onOpen(record.id) }, onLongClick = { menuFor = record })
                     }
@@ -147,9 +155,10 @@ fun HomeScreen(
             GlassIconButton(Icons.Rounded.Settings, "Settings", onSettings)
         }
 
+        // Where you are: your own puzzles (Offline) or rooms with friends (Together).
         GlassPill(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp)) {
-            PillButton("New puzzle", onClick = pickPhoto, icon = Icons.Rounded.AddPhotoAlternate, accent = true)
-            PillButton("Together", onClick = onTogether, icon = Icons.Rounded.Groups)
+            GlassTab("Offline", selected = true, onClick = {}, icon = Icons.Rounded.Person)
+            GlassTab("Together", selected = false, onClick = onTogether, icon = Icons.Rounded.Groups)
         }
 
         AnimatedVisibility(menuFor != null, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.Center)) {
@@ -170,6 +179,43 @@ fun HomeScreen(
                 }
             }
         }
+    }
+}
+
+/** The way to make a puzzle from your own photo: always the first tile in the library. */
+@Composable
+private fun AddPhotoTile(onClick: () -> Unit) {
+    val haptics = LocalHaptics.current
+    Column(
+        Modifier
+            .clip(GlassShapes.Small)
+            .clickable(role = Role.Button, onClickLabel = "Choose a photo") {
+                haptics.play(HapticEvent.TAP)
+                onClick()
+            },
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(GlassShapes.Small)
+                .background(AppConfig.Palette.Accent.copy(alpha = 0.12f))
+                .border(1.5.dp, AppConfig.Palette.Accent.copy(alpha = 0.55f), GlassShapes.Small),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Rounded.AddPhotoAlternate, null, tint = AppConfig.Palette.Accent, modifier = Modifier.size(40.dp))
+                Spacer(Modifier.height(10.dp))
+                Text("Add a photo", style = MaterialTheme.typography.labelLarge, color = AppConfig.Palette.OnGlass)
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "New puzzle",
+            style = MaterialTheme.typography.labelLarge,
+            color = AppConfig.Palette.OnGlass,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+        )
     }
 }
 
