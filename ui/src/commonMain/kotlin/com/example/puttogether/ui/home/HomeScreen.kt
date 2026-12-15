@@ -76,6 +76,8 @@ import com.example.puttogether.ui.glass.GlassTab
 import com.example.puttogether.ui.glass.LocalHaptics
 import com.example.puttogether.ui.glass.PillButton
 import com.example.puttogether.ui.play.formatElapsed
+import com.example.puttogether.ui.privacy.PhotoConsentNotice
+import com.example.puttogether.ui.privacy.rememberPhotoConsent
 import com.example.puttogether.ui.theme.TableBackground
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -99,6 +101,7 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     var menuFor by remember { mutableStateOf<PuzzleRecord?>(null) }
     var androidCard by remember { mutableStateOf(false) }
+    val photoConsent = rememberPhotoConsent(settings)
     val insets = WindowInsets.safeDrawing.asPaddingValues()
 
     GlassHost(
@@ -126,7 +129,9 @@ fun HomeScreen(
                             )
                         }
                     }
-                    item(key = "add-photo") { AddPhotoTile(onClick = onAddPhoto) }
+                    item(key = "add-photo") {
+                        AddPhotoTile(onClick = { menuFor = null; androidCard = false; photoConsent.run(onAddPhoto) })
+                    }
                     items(puzzles, key = { it.id }) { record ->
                         PuzzleTile(library, record, onClick = { onOpen(record.id) }, onLongClick = { androidCard = false; menuFor = record })
                     }
@@ -173,6 +178,8 @@ fun HomeScreen(
             GlassTab("Offline", selected = true, onClick = {}, icon = Icons.Rounded.Person)
             GlassTab("Together", selected = false, onClick = onTogether, icon = Icons.Rounded.Groups)
         }
+
+        PhotoConsentNotice(photoConsent, Modifier.align(Alignment.Center))
 
         AnimatedVisibility(androidCard, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.Center)) {
             AndroidAppCard(onClose = { androidCard = false })

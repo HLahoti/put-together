@@ -81,6 +81,15 @@ class UserSettings(private val prefs: KeyValueStore) {
     /** Shown to others in a room. Empty until the player picks one. */
     val playerName: StateFlow<String> = _playerName.asStateFlow()
 
+    private val _photoConsent = bool(K_PHOTO_CONSENT, false)
+    /**
+     * The player agreed that their photos may be sent to the rooms backend when
+     * they host (asked once, before their first photo: see PhotoConsent).
+     */
+    val photoConsent: StateFlow<Boolean> = _photoConsent.asStateFlow()
+
+    fun setPhotoConsent(agreed: Boolean) = put(K_PHOTO_CONSENT, agreed, _photoConsent)
+
     fun setPlayerName(name: String) {
         val clean = name.trim().take(24)
         _playerName.value = clean
@@ -120,6 +129,7 @@ class UserSettings(private val prefs: KeyValueStore) {
         const val K_TIMER = "timer"
         const val K_GHOST = "ghost"
         const val K_NAME = "name"
+        const val K_PHOTO_CONSENT = "photoConsent"
 
         inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =
             name?.let { n -> enumValues<E>().firstOrNull { it.name == n } } ?: default

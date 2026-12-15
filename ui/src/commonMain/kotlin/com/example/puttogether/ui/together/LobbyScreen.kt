@@ -60,6 +60,8 @@ import com.example.puttogether.ui.glass.GlassLabel
 import com.example.puttogether.ui.glass.GlassShapes
 import com.example.puttogether.ui.glass.GlassTextField
 import com.example.puttogether.ui.glass.PillButton
+import com.example.puttogether.ui.privacy.PhotoConsentNotice
+import com.example.puttogether.ui.privacy.rememberPhotoConsent
 import com.example.puttogether.ui.theme.TableBackground
 
 @Composable
@@ -83,6 +85,7 @@ fun LobbyScreen(
     val puzzles by library.puzzles.collectAsState()
     var code by rememberSaveable { mutableStateOf(joinCode.orEmpty()) }
     var started by rememberSaveable { mutableStateOf(false) }
+    val photoConsent = rememberPhotoConsent(settings)
 
     LaunchedEffect(hostId, joinCode) {
         if (started || !vm.online.isConfigured) return@LaunchedEffect
@@ -138,13 +141,17 @@ fun LobbyScreen(
                 } else {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(hostable, key = { it.id }) { record ->
-                            HostTile(library, record) { vm.host(library, codec, record, onRoom) }
+                            HostTile(library, record) {
+                                val host = { vm.host(library, codec, record, onRoom) }
+                                // Samples are ours; anything else is someone's picture, sent when hosted.
+                                if (record.source == "sample") host() else photoConsent.run(host)
+                            }
                         }
                     }
                 }
                 PillButton(
                     "New from a photo",
-                    onClick = onNewPhoto,
+                    onClick = { photoConsent.run(onNewPhoto) },
                     icon = Icons.Rounded.AddPhotoAlternate,
                 )
                 Text(
@@ -156,6 +163,7 @@ fun LobbyScreen(
         }
 
         TogetherBusyOverlay(vm)
+        PhotoConsentNotice(photoConsent, Modifier.align(Alignment.Center))
     }
 }
 

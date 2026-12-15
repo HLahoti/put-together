@@ -19,6 +19,14 @@
 - **Play together.** Host a puzzle and share the room's link or 6-letter code. Up to 8 friends can join and solve it with you in real time, in the app or in a browser at [puttogether.pages.dev](https://puttogether.pages.dev); the link opens whichever they have.
 - Haptics and a translucent "liquid glass" look.
 
+## Privacy
+
+Puzzles you play on your own stay on your device (in the browser version, in that browser's storage).
+A picture leaves your device only when you host a room: it's sent to the rooms server (Google Firebase)
+so the people in your room can play it, it's used for nothing other than playing that puzzle together,
+and it's deleted when the room closes. The app and the website ask you to agree to this the first time you
+add a photo, before anything is sent. Rooms sign players in anonymously; there are no accounts, ads or analytics.
+
 ## Installing
 
 Open the download link on an Android phone (Android 7.0 or newer) and open the APK. If asked, allow your
