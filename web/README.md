@@ -21,6 +21,19 @@ that touch the platform are written separately for the browser (see
 
 Browsers need WebAssembly GC: Chrome or Edge 119+, Firefox 120+, Safari 18.2+
 (iOS 18.2+). Older browsers see a message saying so instead of a blank page.
+If the app fails while starting, the page shows the error (and the browser's
+details) on its dark background instead of going white, so a screenshot says
+what went wrong. Once the first screen is drawn, errors stay in the console.
+
+**Safari 27.2 workaround.** Safari 27.2 (Mac and iPhone, and so every iPhone
+browser) can pass zeros or NaN instead of numbers through Skiko's JavaScript
+forwarders to Skia once it has optimised them (WebKit bug 329421, JetBrains
+CMP-10986). Skia then refuses to make blurs or images ("Can't wrap nullptr"),
+and the page used to stay white. `webpack.config.d/safari-skiko-forwarders.js`
+rewrites every forwarder in the bundle so its call sits in a `try` block, which
+Safari doesn't mis-optimise; the build fails if it finds none to rewrite. Remove
+it once a shipped Safari has the WebKit fix. Playwright's WebKit doesn't have the
+bug, so check real Safari when touching this.
 
 ## Try it locally
 

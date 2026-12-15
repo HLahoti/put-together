@@ -7,6 +7,9 @@ import kotlin.js.Promise
 
 internal fun hideLoadingMessage(): Unit = js("{ const m = document.getElementById('message'); if (m) m.remove(); }")
 
+/** The first screen is drawn: index.html stops showing startup errors in place of the app. */
+internal fun markStarted(): Unit = js("{ window.putTogetherStarted = true; }")
+
 internal fun showLoadingMessage(text: String): Unit = js("{ const m = document.getElementById('message'); if (m) m.textContent = text; }")
 
 /** The site's address, e.g. "https://put-together.pages.dev". */

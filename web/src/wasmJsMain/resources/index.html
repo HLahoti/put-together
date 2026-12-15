@@ -10,8 +10,14 @@
         /* The board handles every gesture itself: no browser scrolling, zooming or pull-to-refresh. */
         body { touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
         #message {
-            position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+            position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
             padding: 24px; text-align: center; color: #f4f6f8; font: 16px/1.5 -apple-system, system-ui, sans-serif;
+            background: #101317; z-index: 2147483647; box-sizing: border-box;
+        }
+        #message pre {
+            max-width: 100%; max-height: 50vh; overflow: auto; margin: 16px 0 0; padding: 12px; border-radius: 12px;
+            background: #1c2128; color: #aab4be; font: 12px/1.4 ui-monospace, Menlo, monospace; text-align: left;
+            white-space: pre-wrap; word-break: break-word; -webkit-user-select: text; user-select: text;
         }
     </style>
     <!-- Which Firebase project to use (see config.example.js). Optional: without it, the page explains that rooms aren't set up. -->
@@ -19,6 +25,32 @@
 </head>
 <body>
 <div id="message">Loading…</div>
+<script>
+    // If the app fails before its first screen is drawn, say so instead of leaving a blank
+    // (white) page, with the error for a screenshot. Once the app has drawn (it sets
+    // putTogetherStarted), later errors are left to the console so they never cover a game.
+    window.putTogetherStarted = false;
+    function showStartupError(detail) {
+        if (window.putTogetherStarted) return;
+        var m = document.getElementById("message");
+        if (!m) { m = document.createElement("div"); m.id = "message"; document.body.appendChild(m); }
+        if (m.dataset.failed) return;   // keep the first error: it's the cause
+        m.dataset.failed = "1";
+        m.textContent = "Put Together couldn't start in this browser. Reloading may help; if it keeps happening, please send a screenshot of this page.";
+        var pre = document.createElement("pre");
+        var extra = "";
+        try {
+            var vv = window.visualViewport;
+            extra = "\n\nscreen: dpr=" + window.devicePixelRatio + " inner=" + innerWidth + "x" + innerHeight +
+                (vv ? " visualViewport=" + vv.width + "x" + vv.height + " scale=" + vv.scale : " no visualViewport");
+        } catch (e) {}
+        pre.textContent = (String(detail || "Unknown error").slice(0, 1500)) + extra + "\n\n" + navigator.userAgent;
+        m.appendChild(pre);
+    }
+    function errorText(e) { return e ? (e.stack && String(e.stack).indexOf(String(e.message)) >= 0 ? e.stack : (e.message ? e.message + "\n" + (e.stack || "") : String(e))) : ""; }
+    window.addEventListener("error", function (ev) { showStartupError(errorText(ev.error) || ev.message); });
+    window.addEventListener("unhandledrejection", function (ev) { showStartupError(errorText(ev.reason)); });
+</script>
 <script>
     // Kotlin/Wasm needs WebAssembly garbage collection (Chrome 119+, Firefox 120+, Safari 18.2+).
     // This tiny module declares one GC struct type: it only validates where WasmGC exists.

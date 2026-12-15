@@ -1,5 +1,7 @@
 package com.example.puttogether.web
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -23,6 +25,12 @@ fun main() {
         hideLoadingMessage()
         ComposeViewport {
             WebApp(container)
+            // After two drawn frames the app is up: from here, index.html stops turning errors into its startup-failure page.
+            LaunchedEffect(Unit) {
+                withFrameNanos { }
+                withFrameNanos { }
+                markStarted()
+            }
         }
     }
 }
