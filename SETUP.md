@@ -102,6 +102,8 @@ Without it, release builds are signed with the debug key.
 To publish a new version:
 
 1. Bump `versionCode` (it must go up every time) and `versionName` in `app/build.gradle.kts`.
+   `versionName` must match the release tag (`versionName = "1.2"` → tag `v1.2`): installed apps
+   compare the two to decide whether to offer an update, so a mismatch would keep offering it.
 2. Build with `./gradlew :app:assembleRelease`, then install it on a phone and test it.
    R8 shrinks release builds, so a release can fail where a debug build works.
 3. Publish it:
@@ -111,6 +113,10 @@ To publish a new version:
    ```
    https://github.com/HLahoti/put-together/releases/latest/download/PutTogether.apk
    always points at the newest release. The website's "Android app" button links to it.
+4. Installed apps (1.2 and later) notice the new release within about six hours, the next time they're
+   opened, and offer it on the home screen (`UpdateChecker`, which reads GitHub's
+   `releases/latest`). That needs the APK attached as `PutTogether.apk`. Drafts and
+   pre-releases (`gh release create --prerelease`) aren't offered, so use one to test a build first.
 
 Room links (`https://puttogether.pages.dev/r/CODE`) open the app because
 `web/src/wasmJsMain/resources/.well-known/assetlinks.json` lists this

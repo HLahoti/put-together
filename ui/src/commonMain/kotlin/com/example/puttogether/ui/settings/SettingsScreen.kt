@@ -43,6 +43,8 @@ import com.example.puttogether.ui.glass.GlassSwitchRow
 import com.example.puttogether.ui.glass.LocalHaptics
 import com.example.puttogether.ui.brand.AppLogo
 import com.example.puttogether.ui.theme.TableBackground
+import com.example.puttogether.ui.update.UpdatesSettingsCard
+import com.example.puttogether.update.UpdateChecker
 
 @Composable
 fun SettingsScreen(
@@ -52,6 +54,8 @@ fun SettingsScreen(
     /** False where there's no vibration motor (browsers): the haptics settings are hidden. */
     hasHaptics: Boolean,
     onBack: () -> Unit,
+    /** New-version checks (Android); null hides the Updates card (browsers are always up to date). */
+    updates: UpdateChecker? = null,
 ) {
     val table by settings.table.collectAsState()
     val hapticsOn by settings.hapticsOn.collectAsState()
@@ -138,6 +142,8 @@ fun SettingsScreen(
                 )
                 GlassSwitchRow("Frame", frame, settings::setDefaultFrame)
             }
+
+            if (updates != null) UpdatesSettingsCard(updates, settings, version, cardMod)
 
             Row(cardMod.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Image(AppLogo, contentDescription = null, modifier = Modifier.size(28.dp))

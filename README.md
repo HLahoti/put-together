@@ -26,12 +26,17 @@ A picture leaves your device only when you host a room: it's sent to the rooms s
 so the people in your room can play it, it's used for nothing other than playing that puzzle together,
 and it's deleted when the room closes. The app and the website ask you to agree to this the first time you
 add a photo, before anything is sent. Rooms sign players in anonymously; there are no accounts, ads or analytics.
+The Android app asks GitHub for the latest version a few times a day, to tell you about updates; that request
+carries nothing about you or your puzzles, and you can turn it off in Settings.
 
 ## Installing
 
 Open the download link on an Android phone (Android 7.0 or newer) and open the APK. If asked, allow your
 browser or Files app to install unknown apps. The app isn't on the Play Store yet, so if Play Protect warns
 about an unrecognised app, choose **Install anyway**.
+
+The app tells you when there's a new version (from 1.2 on): tap **Update**, then open the downloaded file.
+It installs over the old one and your puzzles stay. Settings → Updates has **Check now**.
 
 ## Building it yourself
 

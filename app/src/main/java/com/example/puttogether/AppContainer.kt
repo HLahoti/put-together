@@ -23,6 +23,8 @@ import com.example.puttogether.render.SpriteBoardPainters
 import com.example.puttogether.ui.play.BoardPainters
 import com.example.puttogether.render.MemoryBudget
 import com.example.puttogether.ui.glass.GlassTier
+import com.example.puttogether.update.HttpReleaseFeed
+import com.example.puttogether.update.UpdateChecker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -84,4 +86,14 @@ class AppContainer(val app: Application) {
 
     /** Rooms joined in this process, handed from the lobby to the room screen. */
     val rooms = RoomHolder()
+
+    /** New versions: the latest GitHub release, checked now and then (installs are sideloaded, so nothing else tells players). */
+    val updates = UpdateChecker(
+        currentVersion = BuildConfig.VERSION_NAME,
+        feed = HttpReleaseFeed(AppConfig.Online.LATEST_RELEASE_API, AppConfig.Online.APK_NAME),
+        settings = settings,
+        store = SharedPreferencesStore(app, "updates"),
+        scope = appScope,
+        now = System::currentTimeMillis,
+    )
 }

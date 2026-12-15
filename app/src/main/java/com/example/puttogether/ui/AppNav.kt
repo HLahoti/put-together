@@ -13,6 +13,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -64,6 +65,11 @@ private fun AppNav(c: AppContainer, roomLink: StateFlow<String?>, onRoomLinkHand
     val nav = rememberNavController()
     val context = LocalContext.current
     val linkCode by roomLink.collectAsState()
+    // Each time the app comes to the front; UpdateChecker skips it when it asked recently.
+    LifecycleResumeEffect(Unit) {
+        c.updates.checkIfDue()
+        onPauseOrDispose { }
+    }
     LaunchedEffect(linkCode) {
         val code = linkCode ?: return@LaunchedEffect
         onRoomLinkHandled()
@@ -88,10 +94,11 @@ private fun AppNav(c: AppContainer, roomLink: StateFlow<String?>, onRoomLinkHand
                 onSample = { nav.navigate(CreateRoute(sample = it)) },
                 onTogether = { nav.navigate(TogetherNav.Lobby()) },
                 onSettings = { nav.navigate(SettingsRoute) },
+                updates = c.updates,
             )
         }
         composable<SettingsRoute> {
-            SettingsScreen(c.settings, version = BuildConfig.VERSION_NAME, hasHaptics = true, onBack = { nav.popBackStack() })
+            SettingsScreen(c.settings, version = BuildConfig.VERSION_NAME, hasHaptics = true, onBack = { nav.popBackStack() }, updates = c.updates)
         }
         composable<CreateRoute> { entry ->
             val route = entry.toRoute<CreateRoute>()

@@ -73,6 +73,8 @@ import com.example.puttogether.ui.glass.LocalHaptics
 import com.example.puttogether.ui.glass.PillButton
 import com.example.puttogether.ui.play.formatElapsed
 import com.example.puttogether.ui.privacy.PhotoConsentNotice
+import com.example.puttogether.ui.update.UpdateCard
+import com.example.puttogether.update.UpdateChecker
 import com.example.puttogether.ui.privacy.rememberPhotoConsent
 import com.example.puttogether.ui.theme.TableBackground
 import kotlinx.coroutines.Dispatchers
@@ -91,6 +93,8 @@ fun HomeScreen(
     onSettings: () -> Unit,
     /** Show the "Android app" button: true in the browser, where the app is news. */
     offerAndroidApp: Boolean = false,
+    /** Tells the player about new versions (Android); null where there are none to get (browsers). */
+    updates: UpdateChecker? = null,
 ) {
     val puzzles by library.puzzles.collectAsState()
     val table by settings.table.collectAsState()
@@ -176,6 +180,17 @@ fun HomeScreen(
             onTogether = onTogether,
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp),
         )
+
+        // A new version: just above the mode switch, out of the way of the puzzles.
+        val offer = updates?.offer?.collectAsState()?.value
+        AnimatedVisibility(
+            offer != null && photoConsent.pending == null,
+            enter = fadeIn(), exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 80.dp),
+        ) {
+            val release = offer ?: return@AnimatedVisibility
+            UpdateCard(release, onLater = { updates?.later(release) }, onUpdate = { updates?.started(release) })
+        }
 
         PhotoConsentNotice(photoConsent, Modifier.align(Alignment.Center))
 

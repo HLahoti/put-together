@@ -90,6 +90,12 @@ class UserSettings(private val prefs: KeyValueStore) {
 
     fun setPhotoConsent(agreed: Boolean) = put(K_PHOTO_CONSENT, agreed, _photoConsent)
 
+    private val _checkForUpdates = bool(K_CHECK_UPDATES, true)
+    /** Look for new app versions now and then (see UpdateChecker). */
+    val checkForUpdates: StateFlow<Boolean> = _checkForUpdates.asStateFlow()
+
+    fun setCheckForUpdates(on: Boolean) = put(K_CHECK_UPDATES, on, _checkForUpdates)
+
     fun setPlayerName(name: String) {
         val clean = name.trim().take(24)
         _playerName.value = clean
@@ -130,6 +136,7 @@ class UserSettings(private val prefs: KeyValueStore) {
         const val K_GHOST = "ghost"
         const val K_NAME = "name"
         const val K_PHOTO_CONSENT = "photoConsent"
+        const val K_CHECK_UPDATES = "checkForUpdates"
 
         inline fun <reified E : Enum<E>> enumOr(name: String?, default: E): E =
             name?.let { n -> enumValues<E>().firstOrNull { it.name == n } } ?: default

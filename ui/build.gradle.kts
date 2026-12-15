@@ -57,6 +57,7 @@ kotlin {
             api(libs.jetbrains.compose.material.icons.extended)
             api(libs.jetbrains.lifecycle.viewmodel.compose)
             api(libs.jetbrains.lifecycle.runtime.compose)
+            implementation(libs.kotlinx.serialization.json)
             implementation(libs.backdrop)
             implementation(libs.kyant.shapes)
         }

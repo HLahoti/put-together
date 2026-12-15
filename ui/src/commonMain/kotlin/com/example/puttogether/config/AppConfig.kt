@@ -194,6 +194,16 @@ object AppConfig {
         /** The latest Android app itself, for the browser's "Android app" card. */
         const val APK_URL: String = "https://github.com/HLahoti/put-together/releases/latest/download/PutTogether.apk"
 
+        /**
+         * The newest published release, which installed apps check for updates
+         * (UpdateChecker). Releases need a version tag like v1.2 and the APK
+         * attached as [APK_NAME]; drafts and pre-releases aren't offered.
+         */
+        const val LATEST_RELEASE_API: String = "https://api.github.com/repos/HLahoti/put-together/releases/latest"
+
+        /** The APK's file name on each release. */
+        const val APK_NAME: String = "PutTogether.apk"
+
         /** Step-by-step install help (allowing unknown apps, Play Protect). */
         const val INSTALL_HELP_URL: String = "https://github.com/HLahoti/put-together#installing"
 
