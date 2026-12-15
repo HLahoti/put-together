@@ -6,6 +6,13 @@ hosting rooms and joining them, "Keep a copy" and settings. Browser and Android
 players share rooms: either can host, and the other joins with the code or by
 opening `https://<site>/r/CODE`.
 
+An "Android app" button on the home screen (the Android robot, beside
+Settings; just the robot on phones) tells browser players about the app. It
+opens a card with a download link to the latest APK on GitHub Releases and a
+link to the install steps in the main README. Its addresses are
+`AppConfig.Online.APK_URL` and `INSTALL_HELP_URL`; the Android app doesn't show
+the button.
+
 It uses the same puzzle engine (`:core`), the same screens and view models
 (`:ui`: home, new puzzle, play, lobby, room, settings) and the same Firebase
 database and rules as the Android app. Only the parts

@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -90,11 +91,14 @@ fun HomeScreen(
     onSample: (Int) -> Unit,
     onTogether: () -> Unit,
     onSettings: () -> Unit,
+    /** Show the "Android app" button: true in the browser, where the app is news. */
+    offerAndroidApp: Boolean = false,
 ) {
     val puzzles by library.puzzles.collectAsState()
     val table by settings.table.collectAsState()
     val scope = rememberCoroutineScope()
     var menuFor by remember { mutableStateOf<PuzzleRecord?>(null) }
+    var androidCard by remember { mutableStateOf(false) }
     val insets = WindowInsets.safeDrawing.asPaddingValues()
 
     GlassHost(
@@ -124,7 +128,7 @@ fun HomeScreen(
                     }
                     item(key = "add-photo") { AddPhotoTile(onClick = onAddPhoto) }
                     items(puzzles, key = { it.id }) { record ->
-                        PuzzleTile(library, record, onClick = { onOpen(record.id) }, onLongClick = { menuFor = record })
+                        PuzzleTile(library, record, onClick = { onOpen(record.id) }, onLongClick = { androidCard = false; menuFor = record })
                     }
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Text(
@@ -141,25 +145,37 @@ fun HomeScreen(
             }
         },
     ) {
-        Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Image(
-                AppLogo,
-                contentDescription = null,
-                modifier = Modifier.size(34.dp),
-            )
-            Spacer(Modifier.width(12.dp))
-            Text("Put Together", style = MaterialTheme.typography.headlineSmall, color = AppConfig.Palette.OnGlass)
-            Spacer(Modifier.weight(1f))
-            GlassIconButton(Icons.Rounded.Settings, "Settings", onSettings)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Below this width the title and buttons only fit with the Android button as a bare icon.
+            val compact = maxWidth < 520.dp
+            Row(
+                Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Image(
+                    AppLogo,
+                    contentDescription = null,
+                    modifier = Modifier.size(34.dp),
+                )
+                Spacer(Modifier.width(12.dp))
+                Text("Put Together", style = MaterialTheme.typography.headlineSmall, color = AppConfig.Palette.OnGlass)
+                Spacer(Modifier.weight(1f))
+                if (offerAndroidApp) {
+                    AndroidAppButton(compact, onClick = { menuFor = null; androidCard = true })
+                    Spacer(Modifier.width(8.dp))
+                }
+                GlassIconButton(Icons.Rounded.Settings, "Settings", onSettings)
+            }
         }
 
         // Where you are: your own puzzles (Offline) or rooms with friends (Together).
         GlassPill(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp)) {
             GlassTab("Offline", selected = true, onClick = {}, icon = Icons.Rounded.Person)
             GlassTab("Together", selected = false, onClick = onTogether, icon = Icons.Rounded.Groups)
+        }
+
+        AnimatedVisibility(androidCard, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.Center)) {
+            AndroidAppCard(onClose = { androidCard = false })
         }
 
         AnimatedVisibility(menuFor != null, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.Center)) {

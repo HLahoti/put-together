@@ -56,6 +56,7 @@ private fun Screen(c: WebContainer, nav: WebNavigator, screen: Screen) {
             onSample = { nav.push(Screen.Create(PictureSource.Sample(it), forRoom = false)) },
             onTogether = { nav.push(Screen.Lobby()) },
             onSettings = { nav.push(Screen.Settings) },
+            offerAndroidApp = true,
         )
 
         Screen.Settings -> SettingsScreen(c.settings, version = BuildInfo.VERSION, hasHaptics = false, onBack = nav::back)

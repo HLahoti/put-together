@@ -166,6 +166,9 @@ object AppConfig {
         val Accent = Color(0xFFA8DCCB)
         val OnAccent = Color(0xFF0F1E1A)
 
+        /** Android's brand green, only for the robot that points browser players to the app. */
+        val AndroidGreen = Color(0xFF3DDC84)
+
         /** Seat colours for players in a room (outlines, avatar dots). */
         val Seats = listOf(
             Color(0xFFF2B880), Color(0xFF8FC8F0), Color(0xFFE59AC0), Color(0xFFA6D98C),
@@ -190,6 +193,12 @@ object AppConfig {
 
         /** Download page shared with the room code, for friends without the app. */
         const val DOWNLOAD_URL: String = "https://github.com/HLahoti/put-together/releases/latest"
+
+        /** The latest Android app itself, for the browser's "Android app" card. */
+        const val APK_URL: String = "https://github.com/HLahoti/put-together/releases/latest/download/PutTogether.apk"
+
+        /** Step-by-step install help (allowing unknown apps, Play Protect). */
+        const val INSTALL_HELP_URL: String = "https://github.com/HLahoti/put-together#installing"
 
         /**
          * Where the browser version is hosted (web/deploy.sh, Cloudflare Pages).
