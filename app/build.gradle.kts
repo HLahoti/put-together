@@ -39,6 +39,11 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
+        // The website whose room links (/r/CODE) open in the app: the host of
+        // AppConfig.Online.WEB_URL. It must serve .well-known/assetlinks.json with
+        // this app's signing certificate (web/src/wasmJsMain/resources/).
+        manifestPlaceholders["webHost"] = "puttogether.pages.dev"
+
         // Debug only: build with -PfirebaseEmulatorHost=10.0.2.2 to use the local
         // Firebase emulators instead of a real project (see SETUP.md).
         val emulatorHost = (project.findProperty("firebaseEmulatorHost") as String?).orEmpty()

@@ -85,14 +85,37 @@ Cloudflare Pages: its free plan has no bandwidth limit, and it serves the
    its own preview address.
 
 5. **Point the Android app at it.** `AppConfig.Online.WEB_URL` (in
-   `ui/src/commonMain/.../config/AppConfig.kt`) holds the site's address and
-   takes effect with the next Android release. From then
-   on, "Share code" sends the code plus a link that opens straight into the
-   room. Until it's set, Android shares just the code, which browser players
-   can type on the site's front page.
+   `ui/src/commonMain/.../config/AppConfig.kt`) holds the site's address, and
+   takes effect with the next Android release. "Share code" then sends:
 
-6. **Optional: your own domain.** Add it in the Pages project under Custom
-   domains, and set both `WEB_URL` and `webUrl` in `config.js` to it.
+   ```
+   Let's do a jigsaw together in Put Together!
+   Join room ABC DEF: https://puttogether.pages.dev/r/ABCDEF
+   ```
+
+   The link opens the room in the app if it's installed, and on the website
+   otherwise. With `WEB_URL` empty, Android shares just the code.
+
+6. **Room links open the app (Android App Links).** The app claims
+   `https://<webHost>/r/…` (`manifestPlaceholders["webHost"]` in
+   `app/build.gradle.kts`), and Android checks that claim against
+   `src/wasmJsMain/resources/.well-known/assetlinks.json`, which lists the
+   SHA-256 fingerprint of the release signing certificate. A tapped link opens
+   Together with the code filled in, and joins at once if the player has a
+   name. A link that arrives while the player is in a room leaves them there:
+   only the room's own Leave step leaves a room.
+   - To read the fingerprint from a signed APK:
+     `apksigner verify --print-certs app-release.apk` (in the SDK's build-tools).
+   - To check the site: Google's
+     [asset links checker](https://developers.google.com/digital-asset-links/tools/generator),
+     or on a device `adb shell pm get-app-links com.harshlahoti.puttogether`
+     (should say `verified`).
+   - Debug builds are signed with a debug key, so their links aren't verified
+     and open the website. Release builds open the app.
+
+7. **Optional: your own domain.** Add it in the Pages project under Custom
+   domains. Set `WEB_URL`, `webUrl` in `config.js` and `webHost` in
+   `app/build.gradle.kts` to it. Keep serving `assetlinks.json` there.
    (`webUrl` is the base of the links that browser players share; it defaults
    to the address the page was opened from.)
 

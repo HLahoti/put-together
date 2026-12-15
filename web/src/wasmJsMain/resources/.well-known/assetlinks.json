@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.harshlahoti.puttogether",
+      "sha256_cert_fingerprints": [
+        "D6:FB:15:1B:3B:D4:C6:A3:E7:E4:21:8A:27:2C:D7:34:9A:2D:FC:CA:D9:42:CF:EE:ED:AD:FC:AC:DF:D9:EF:F9"
+      ]
+    }
+  }
+]

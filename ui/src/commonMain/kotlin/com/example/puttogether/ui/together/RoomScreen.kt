@@ -63,18 +63,33 @@ fun interface RoomSharing {
     fun share(code: String): String?
 }
 
-/** What a shared room code says. */
+/**
+ * What a shared room code says: the code, for anyone with the app open, and a
+ * link that joins directly. The link opens the app where it's installed
+ * (Android App Links) and the browser version everywhere else.
+ */
 object RoomInvite {
-    /** [webUrl]: where the browser version lives, to link straight into the room; empty for none. */
-    fun text(code: String, webUrl: String = AppConfig.Online.WEB_URL): String = buildString {
-        append("Let's do a jigsaw together in Put Together. Room code: ")
-        append(RoomCodes.pretty(code))
-        if (webUrl.isNotBlank()) append("\nPlay in your browser: ").append(link(code, webUrl))
-        if (AppConfig.Online.DOWNLOAD_URL.isNotBlank()) append("\n").append(AppConfig.Online.DOWNLOAD_URL)
+    /** [webUrl]: where the browser version lives; empty to share just the code. */
+    fun text(code: String, webUrl: String = AppConfig.Online.WEB_URL): String =
+        if (webUrl.isBlank()) "Let's do a jigsaw together in Put Together! Room code: ${RoomCodes.pretty(code)}"
+        else "Let's do a jigsaw together in Put Together!\nJoin room ${RoomCodes.pretty(code)}: ${link(code, webUrl)}"
+
+    /** The link into a room: [webUrl]/r/CODE. */
+    fun link(code: String, webUrl: String): String = webUrl.trimEnd('/') + LINK_PATH + code
+
+    /**
+     * The room code in a link made by [link], or null if [url] isn't one.
+     * Takes any host (the app only receives links for its own) and tolerates a
+     * trailing slash, a query, lowercase and the space in a pretty code.
+     */
+    fun codeFromLink(url: String): String? {
+        val path = url.substringAfter("://", url).substringAfter('/', "").substringBefore('?').substringBefore('#')
+        if (!("/$path").startsWith(LINK_PATH)) return null
+        val code = path.removePrefix(LINK_PATH.trimStart('/')).trimEnd('/')
+        return RoomCodes.normalize(code.replace("%20", ""))
     }
 
-    /** The browser link into a room. */
-    fun link(code: String, webUrl: String): String = webUrl.trimEnd('/') + "/r/" + code
+    private const val LINK_PATH = "/r/"
 }
 
 /** The shared board, plus who's here, the code to share, and leaving. */

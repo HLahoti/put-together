@@ -15,14 +15,29 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.PutTogether">
+        <!-- singleTask: a room link tapped while the app is open reaches it (onNewIntent)
+             instead of starting a second copy inside the app that showed the link. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Room links (https://<webHost>/r/CODE) open here rather than in the browser.
+                 Verified against https://<webHost>/.well-known/assetlinks.json (web/). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="https" />
+                <data android:host="${webHost}" />
+                <data android:pathPrefix="/r/" />
             </intent-filter>
         </activity>
     </application>

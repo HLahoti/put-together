@@ -191,9 +191,6 @@ object AppConfig {
         /** Image chunk size in the database (base64 characters). */
         const val IMAGE_CHUNK_CHARS: Int = 256 * 1024
 
-        /** Download page shared with the room code, for friends without the app. */
-        const val DOWNLOAD_URL: String = "https://github.com/HLahoti/put-together/releases/latest"
-
         /** The latest Android app itself, for the browser's "Android app" card. */
         const val APK_URL: String = "https://github.com/HLahoti/put-together/releases/latest/download/PutTogether.apk"
 
@@ -202,7 +199,10 @@ object AppConfig {
 
         /**
          * Where the browser version is hosted (web/deploy.sh, Cloudflare Pages).
-         * When set, shared room codes carry a link that opens the room in a browser.
+         * When set, shared room codes carry a link into the room: it opens the
+         * Android app where it's installed, the browser version elsewhere.
+         * The Android app claims this host's /r/ links: keep `webHost` in
+         * app/build.gradle.kts and web/.../.well-known/assetlinks.json in step.
          */
         const val WEB_URL: String = "https://puttogether.pages.dev"
 

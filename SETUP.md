@@ -110,4 +110,11 @@ To publish a new version:
    gh release create vX.Y build/PutTogether.apk --title "Put Together X.Y" --notes "..."
    ```
    https://github.com/HLahoti/put-together/releases/latest/download/PutTogether.apk
-   always points at the newest release, and room invites link to it.
+   always points at the newest release. The website's "Android app" button links to it.
+
+Room links (`https://puttogether.pages.dev/r/CODE`) open the app because
+`web/src/wasmJsMain/resources/.well-known/assetlinks.json` lists this
+signing key's SHA-256 fingerprint (see `web/README.md`, step 6). If the
+key ever changes, or the app moves to Google Play with Play App Signing,
+add the new fingerprint there and redeploy the site, or links will open
+in the browser instead.

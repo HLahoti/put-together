@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -15,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.puttogether.AppContainer
@@ -34,6 +36,7 @@ import com.example.puttogether.ui.play.SoloPuzzleOpener
 import com.example.puttogether.ui.settings.SettingsScreen
 import com.example.puttogether.ui.theme.PutTogetherTheme
 import com.example.puttogether.ui.together.TogetherNav
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
 
 @Serializable object HomeRoute
@@ -41,21 +44,34 @@ import kotlinx.serialization.Serializable
 @Serializable data class CreateRoute(val uri: String? = null, val sample: Int = -1, val forRoom: Boolean = false)
 @Serializable data class PlayRoute(val id: String)
 
+/**
+ * [roomLink]: a room code from a tapped room link (MainActivity), opened in the
+ * Together lobby; [onRoomLinkHandled] clears it once it has been.
+ */
 @Composable
-fun AppRoot(container: AppContainer) {
+fun AppRoot(container: AppContainer, roomLink: StateFlow<String?>, onRoomLinkHandled: () -> Unit) {
     val glassMode by container.settings.glassMode.collectAsState()
     val tier = remember(glassMode) { glassTierFor(glassMode, container.bestGlass) }
     PutTogetherTheme {
         CompositionLocalProvider(LocalGlassTier provides tier, LocalHaptics provides container.haptics) {
-            AppNav(container)
+            AppNav(container, roomLink, onRoomLinkHandled)
         }
     }
 }
 
 @Composable
-private fun AppNav(c: AppContainer) {
+private fun AppNav(c: AppContainer, roomLink: StateFlow<String?>, onRoomLinkHandled: () -> Unit) {
     val nav = rememberNavController()
     val context = LocalContext.current
+    val linkCode by roomLink.collectAsState()
+    LaunchedEffect(linkCode) {
+        val code = linkCode ?: return@LaunchedEffect
+        onRoomLinkHandled()
+        // Already in a room: stay. Leaving takes the room's own "Leave" step,
+        // which a link mustn't skip.
+        if (nav.currentBackStackEntry?.destination?.hasRoute<TogetherNav.Room>() == true) return@LaunchedEffect
+        nav.navigate(TogetherNav.Lobby(joinCode = code)) { popUpTo<HomeRoute>() }
+    }
     NavHost(
         navController = nav,
         startDestination = HomeRoute,

@@ -6,3 +6,7 @@
   Cache-Control: public, max-age=604800
 /config.js
   Cache-Control: no-cache
+# Android App Links: the app's room links are verified against this file.
+/.well-known/assetlinks.json
+  Content-Type: application/json
+  Cache-Control: public, max-age=3600

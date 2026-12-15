@@ -19,7 +19,8 @@ import kotlinx.serialization.Serializable
 
 /** The Together screens: the lobby and a room. */
 object TogetherNav {
-    @Serializable data class Lobby(val hostId: String? = null)
+    /** [joinCode]: from a room link; filled in, and joined at once if the player has a name. */
+    @Serializable data class Lobby(val hostId: String? = null, val joinCode: String? = null)
     @Serializable data class Room(val code: String)
 
     fun graph(builder: NavGraphBuilder, nav: NavController, c: AppContainer) {
@@ -33,6 +34,7 @@ object TogetherNav {
                 codec = c.codec,
                 settings = c.settings,
                 hostId = route.hostId,
+                joinCode = route.joinCode,
                 setupHint = "Together needs a free Firebase project. Add its google-services.json to the app folder and rebuild; SETUP.md has the steps.",
                 onBack = { nav.popBackStack() },
                 onNewPhoto = picker,
