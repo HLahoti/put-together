@@ -17,7 +17,7 @@
 - **Your own photos.** Turn any photo into a puzzle, choosing how many pieces (12 to 1000) and how varied their shapes are, with a live preview of the cuts.
 - **Play offline.** Pieces snap together and lock into the frame, with a tray to keep pieces off the table. Hold the eye button to see the finished picture. Progress saves automatically.
 - **Play together.** Host a puzzle and share the room's link or 6-letter code. Up to 8 friends can join and solve it with you in real time, in the app or in a browser at [puttogether.pages.dev](https://puttogether.pages.dev); the link opens whichever they have.
-- Haptics and a translucent "liquid glass" look.
+- Haptics, quiet sound effects (in the browser too) and a translucent "liquid glass" look.
 
 ## Privacy
 

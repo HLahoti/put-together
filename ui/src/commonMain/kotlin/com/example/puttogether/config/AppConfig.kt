@@ -3,6 +3,8 @@ package com.example.puttogether.config
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.puttogether.haptics.HapticEvent
+import com.example.puttogether.sound.SoundCue
 
 /**
  * Every tunable in the app, shared by the Android app and the browser version.
@@ -132,6 +134,43 @@ object AppConfig {
 
     // Haptics: the Android vibration patterns are in HapticPatterns (app
     // module), next to the vibrator, because they are made of Android constants.
+
+    // ─────────────────────────────────────────────────────────────────────
+    // Sound effects (clips: shared-assets/sounds, Kenney, CC0)
+    // ─────────────────────────────────────────────────────────────────────
+    object Sound {
+        /** Whether the Sounds setting starts on. */
+        const val ON_BY_DEFAULT: Boolean = true
+
+        /** Where the Volume setting starts, 0..1. */
+        const val DEFAULT_VOLUME: Float = 0.8f
+
+        /** The same event again within this long stays quiet (a burst of snaps is one sound). */
+        const val MIN_GAP_MS: Long = 45
+
+        /** Clips sounding at once, at most; the oldest makes way. */
+        const val MAX_VOICES: Int = 8
+
+        /**
+         * Each event's sound: what every player hears (they can only turn sounds
+         * off or down). A sound is a clip ("jingle/steel_01") or a group of takes
+         * ("impact/wood_light", one at random): see SoundCatalog and
+         * shared-assets/sounds. Edit here directly, or try clips in the Sound lab
+         * (Settings, in Android debug builds and web/serve.sh builds only), then
+         * "Copy as code" and paste over this.
+         */
+        val CUES: Map<HapticEvent, SoundCue> = mapOf(
+            HapticEvent.TAP to SoundCue("impact/generic_light", volume = 0.25f, pitch = 1.3f, jitter = 0.04f, delayMs = 0),
+            HapticEvent.PICK_UP to SoundCue("impact/soft_medium", volume = 0.35f, pitch = 1.4f, jitter = 0.06f, delayMs = 0),
+            HapticEvent.SNAP to SoundCue("impact/wood_light", volume = 0.6f, pitch = 1.1f, jitter = 0.06f, delayMs = 0),
+            HapticEvent.MULTI_SNAP to SoundCue("impact/wood_medium", volume = 0.7f, pitch = 1.0f, jitter = 0.05f, delayMs = 0),
+            HapticEvent.LOCK to SoundCue("impact/plank_medium", volume = 0.55f, pitch = 1.2f, jitter = 0.04f, delayMs = 0),
+            HapticEvent.BORDER_DONE to SoundCue("jingle/pizzicato_01", volume = 0.5f, pitch = 1.0f, jitter = 0.0f, delayMs = 0),
+            HapticEvent.COMPLETE to SoundCue("jingle/steel_01", volume = 0.6f, pitch = 1.0f, jitter = 0.0f, delayMs = 0),
+            HapticEvent.DENIED to SoundCue("impact/soft_heavy", volume = 0.4f, pitch = 0.8f, jitter = 0.03f, delayMs = 0),
+            HapticEvent.PLAYER_JOINED to SoundCue("jingle/hit_00", volume = 0.4f, pitch = 1.0f, jitter = 0.0f, delayMs = 0),
+        )
+    }
 
     // ─────────────────────────────────────────────────────────────────────
     // Glass

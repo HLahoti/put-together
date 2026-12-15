@@ -9,6 +9,7 @@ import com.example.puttogether.ui.create.PictureSource
 sealed interface Screen {
     data object Home : Screen
     data object Settings : Screen
+    data object SoundLab : Screen
     /** A new puzzle from [source]; [forRoom]: host it as soon as it's made. */
     class Create(val source: PictureSource, val forRoom: Boolean) : Screen
     data class Play(val id: String) : Screen
@@ -115,6 +116,7 @@ class WebNavigator(initial: List<Screen>) {
         fun pathOf(screen: Screen): String = when (screen) {
             Screen.Home -> "/"
             Screen.Settings -> "/settings"
+            Screen.SoundLab -> "/sound-lab"
             is Screen.Create -> "/new"
             is Screen.Play -> "/play/${screen.id}"
             is Screen.Lobby -> screen.joinCode?.let { "/r/$it" } ?: "/together"
@@ -134,6 +136,7 @@ class WebNavigator(initial: List<Screen>) {
                 code != null -> Screen.Lobby(joinCode = code)
                 p == "/together" || p.startsWith("/r/") -> Screen.Lobby()
                 p == "/settings" -> Screen.Settings
+                p == "/sound-lab" && isLocalHost() -> Screen.SoundLab
                 p.startsWith("/play/") && p.length > "/play/".length -> Screen.Play(p.removePrefix("/play/"))
                 else -> null
             }

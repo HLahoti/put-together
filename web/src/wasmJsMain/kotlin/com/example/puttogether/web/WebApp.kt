@@ -25,6 +25,7 @@ import com.example.puttogether.ui.play.PlayScreen
 import com.example.puttogether.ui.play.PlayViewModel
 import com.example.puttogether.ui.play.SoloPuzzleOpener
 import com.example.puttogether.ui.settings.SettingsScreen
+import com.example.puttogether.ui.settings.SoundLabScreen
 import com.example.puttogether.ui.theme.PutTogetherTheme
 import com.example.puttogether.ui.together.LobbyScreen
 import com.example.puttogether.ui.together.RoomScreen
@@ -59,7 +60,12 @@ private fun Screen(c: WebContainer, nav: WebNavigator, screen: Screen) {
             offerAndroidApp = true,
         )
 
-        Screen.Settings -> SettingsScreen(c.settings, version = BuildInfo.VERSION, hasHaptics = false, onBack = nav::back)
+        Screen.Settings -> SettingsScreen(
+            c.settings, version = BuildInfo.VERSION, hasHaptics = false, onBack = nav::back,
+            onSoundLab = if (c.soundLab) ({ nav.push(Screen.SoundLab) }) else null,
+        )
+
+        Screen.SoundLab -> SoundLabScreen(c.sounds, c.settings, onCopy = ::copyText, onBack = nav::back)
 
         is Screen.Create -> {
             val vm = viewModel {

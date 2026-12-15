@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +42,7 @@ import com.example.puttogether.ui.glass.GlassLabel
 import com.example.puttogether.ui.glass.GlassSlider
 import com.example.puttogether.ui.glass.GlassSwitchRow
 import com.example.puttogether.ui.glass.LocalHaptics
+import com.example.puttogether.ui.glass.PillButton
 import com.example.puttogether.ui.brand.AppLogo
 import com.example.puttogether.ui.theme.TableBackground
 import com.example.puttogether.ui.update.UpdatesSettingsCard
@@ -56,6 +58,8 @@ fun SettingsScreen(
     onBack: () -> Unit,
     /** New-version checks (Android); null hides the Updates card (browsers are always up to date). */
     updates: UpdateChecker? = null,
+    /** Opens the Sound lab, a tool for us, not players: debug builds and local web builds only; null hides it. */
+    onSoundLab: (() -> Unit)? = null,
 ) {
     val table by settings.table.collectAsState()
     val hapticsOn by settings.hapticsOn.collectAsState()
@@ -67,6 +71,8 @@ fun SettingsScreen(
     val rotation by settings.defaultRotation.collectAsState()
     val start by settings.defaultStart.collectAsState()
     val frame by settings.defaultFrame.collectAsState()
+    val soundsOn by settings.soundsOn.collectAsState()
+    val soundVolume by settings.soundVolume.collectAsState()
     val haptics = LocalHaptics.current
 
     GlassHost(background = { mod -> TableBackground(table, mod) }) {
@@ -109,6 +115,20 @@ fun SettingsScreen(
                     onValueChange = settings::setSnapStrength,
                     valueRange = 0.6f..1.6f,
                 )
+            }
+
+            GlassCard(cardMod) {
+                GlassLabel("Sound")
+                GlassSwitchRow("Sounds", soundsOn, settings::setSoundsOn)
+                if (soundsOn) {
+                    GlassSlider(
+                        "Volume", "${(soundVolume * 100).toInt()}%", soundVolume,
+                        onValueChange = settings::setSoundVolume,
+                        valueRange = 0.05f..1f,
+                        onValueChangeFinished = { haptics.play(HapticEvent.SNAP) },
+                    )
+                }
+                if (onSoundLab != null) PillButton("Sound lab", onClick = onSoundLab, icon = Icons.Rounded.Tune)
             }
 
             GlassCard(cardMod) {

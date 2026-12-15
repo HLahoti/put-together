@@ -6,12 +6,13 @@ import functools
 import http.server
 
 APP_PREFIXES = ("/r/", "/play/")
-APP_PATHS = ("/together", "/settings", "/new")
+APP_PATHS = ("/together", "/settings", "/new", "/sound-lab")
 EMULATOR_CONFIG = b"window.putTogetherConfig = { emulatorHost: location.hostname };\n"
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     emulator = False
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".ogg": "audio/ogg"}
 
     def do_GET(self):
         path = self.path.split("?", 1)[0]

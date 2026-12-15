@@ -662,6 +662,21 @@ older versions, as ReversiApp does.
 
 Effects are spaced at least 30 ms apart. Settings has on/off and strength.
 
+### Sound effects
+
+The same events also play a sound (`Feedback` sends each event to the haptics and to
+`Sounds`), which matters most in browsers, where there is no vibration. Players get only
+Sounds on/off and Volume; which sound each event plays is ours to choose, in
+`AppConfig.Sound.CUES` (clip or group of takes, loudness, pitch, pitch variation, delay).
+Clips are Kenney's CC0 packs in `shared-assets/sounds` (`tools/sounds/import-kenney.sh`),
+shipped as Android assets and served by the site at `/sounds/`. Android plays them through
+`SoundPool`, browsers through Web Audio (`web/.../resources/sound.js`).
+
+To choose sounds, Settings → Sound lab, in Android debug builds and local web builds
+(`web/serve.sh`) only: hear each event, try any clip, tune it, then "Copy as code" and
+paste over `CUES`. Release APKs and the published site have no lab and ignore its saved
+changes.
+
 ---
 
 ## 11. Settings model

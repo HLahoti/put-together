@@ -1,5 +1,6 @@
 package com.example.puttogether.data
 
+import com.example.puttogether.config.AppConfig
 import com.example.puttogether.core.model.StartLayout
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,6 +51,13 @@ class UserSettings(private val prefs: KeyValueStore) {
     private val _hapticStrength = float(K_HAPTIC_STRENGTH, 1f)
     /** 0.1..1, scales every vibration. */
     val hapticStrength: StateFlow<Float> = _hapticStrength.asStateFlow()
+
+    private val _soundsOn = bool(K_SOUNDS, AppConfig.Sound.ON_BY_DEFAULT)
+    val soundsOn: StateFlow<Boolean> = _soundsOn.asStateFlow()
+
+    private val _soundVolume = float(K_SOUND_VOLUME, AppConfig.Sound.DEFAULT_VOLUME)
+    /** 0.05..1, scales every sound effect. */
+    val soundVolume: StateFlow<Float> = _soundVolume.asStateFlow()
 
     private val _glassMode = MutableStateFlow(enumOr(prefs.getString(K_GLASS), GlassMode.AUTO))
     val glassMode: StateFlow<GlassMode> = _glassMode.asStateFlow()
@@ -104,6 +112,8 @@ class UserSettings(private val prefs: KeyValueStore) {
 
     fun setHapticsOn(on: Boolean) = put(K_HAPTICS, on, _hapticsOn)
     fun setHapticStrength(v: Float) = put(K_HAPTIC_STRENGTH, v.coerceIn(0.1f, 1f), _hapticStrength)
+    fun setSoundsOn(on: Boolean) = put(K_SOUNDS, on, _soundsOn)
+    fun setSoundVolume(v: Float) = put(K_SOUND_VOLUME, v.coerceIn(0.05f, 1f), _soundVolume)
     fun setGlassMode(m: GlassMode) { _glassMode.value = m; prefs.putString(K_GLASS, m.name) }
     fun setTable(t: TableStyle) { _table.value = t; prefs.putString(K_TABLE, t.name) }
     fun setSnapStrength(v: Float) = put(K_SNAP, v.coerceIn(0.6f, 1.6f), _snapStrength)
@@ -126,6 +136,8 @@ class UserSettings(private val prefs: KeyValueStore) {
     private companion object {
         const val K_HAPTICS = "haptics"
         const val K_HAPTIC_STRENGTH = "hapticStrength"
+        const val K_SOUNDS = "sounds"
+        const val K_SOUND_VOLUME = "soundVolume"
         const val K_GLASS = "glass"
         const val K_TABLE = "table"
         const val K_SNAP = "snap"

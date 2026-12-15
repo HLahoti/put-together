@@ -17,6 +17,11 @@ internal fun origin(): String = js("location.origin")
 
 internal fun pathname(): String = js("location.pathname")
 
+/** Served from this computer or the local network (web/serve.sh), not from the published site. */
+internal fun isLocalHost(): Boolean = js(
+    "/^(localhost|127\\.|10\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.|\\[::1\\])/.test(location.hostname)",
+)
+
 internal fun search(): String = js("location.search")
 
 /** Changes the address bar without loading anything or adding a history entry (the entry keeps its state). */

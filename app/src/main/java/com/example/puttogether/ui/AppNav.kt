@@ -35,6 +35,7 @@ import com.example.puttogether.ui.play.PlayScreen
 import com.example.puttogether.ui.play.PlayViewModel
 import com.example.puttogether.ui.play.SoloPuzzleOpener
 import com.example.puttogether.ui.settings.SettingsScreen
+import com.example.puttogether.ui.settings.SoundLabScreen
 import com.example.puttogether.ui.theme.PutTogetherTheme
 import com.example.puttogether.ui.together.TogetherNav
 import kotlinx.coroutines.flow.StateFlow
@@ -42,6 +43,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable object HomeRoute
 @Serializable object SettingsRoute
+@Serializable object SoundLabRoute
 @Serializable data class CreateRoute(val uri: String? = null, val sample: Int = -1, val forRoom: Boolean = false)
 @Serializable data class PlayRoute(val id: String)
 
@@ -98,7 +100,13 @@ private fun AppNav(c: AppContainer, roomLink: StateFlow<String?>, onRoomLinkHand
             )
         }
         composable<SettingsRoute> {
-            SettingsScreen(c.settings, version = BuildConfig.VERSION_NAME, hasHaptics = true, onBack = { nav.popBackStack() }, updates = c.updates)
+            SettingsScreen(
+                c.settings, version = BuildConfig.VERSION_NAME, hasHaptics = true, onBack = { nav.popBackStack() }, updates = c.updates,
+                onSoundLab = if (c.soundLab) ({ nav.navigate(SoundLabRoute) }) else null,
+            )
+        }
+        composable<SoundLabRoute> {
+            SoundLabScreen(c.sounds, c.settings, onCopy = { copyToClipboard(context, it) }, onBack = { nav.popBackStack() })
         }
         composable<CreateRoute> { entry ->
             val route = entry.toRoute<CreateRoute>()
@@ -139,6 +147,12 @@ private fun AppNav(c: AppContainer, roomLink: StateFlow<String?>, onRoomLinkHand
         }
         TogetherNav.graph(this, nav, c)
     }
+}
+
+/** For the Sound lab's "Copy as code". */
+private fun copyToClipboard(context: android.content.Context, text: String) {
+    val clipboard = context.getSystemService(android.content.ClipboardManager::class.java) ?: return
+    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Sound cues", text))
 }
 
 /** The system photo picker (images only); returns the function that opens it. */

@@ -4,6 +4,8 @@
   Cache-Control: public, max-age=31536000, immutable
 /fonts/*
   Cache-Control: public, max-age=604800
+/sounds/*
+  Cache-Control: public, max-age=604800
 /config.js
   Cache-Control: no-cache
 # Android App Links: the app's room links are verified against this file.

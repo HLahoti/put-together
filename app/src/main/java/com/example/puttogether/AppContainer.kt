@@ -22,6 +22,10 @@ import com.example.puttogether.online.RoomKeeper
 import com.example.puttogether.render.SpriteBoardPainters
 import com.example.puttogether.ui.play.BoardPainters
 import com.example.puttogether.render.MemoryBudget
+import com.example.puttogether.sound.Feedback
+import com.example.puttogether.sound.SoundPoolPlayer
+import com.example.puttogether.sound.SoundTuning
+import com.example.puttogether.sound.Sounds
 import com.example.puttogether.ui.glass.GlassTier
 import com.example.puttogether.update.HttpReleaseFeed
 import com.example.puttogether.update.UpdateChecker
@@ -42,7 +46,17 @@ class AppContainer(val app: Application) {
 
     val settings = UserSettings(SharedPreferencesStore(app, "settings"))
 
-    val haptics: Haptics = VibratorHaptics(app, settings)
+    /** The Sound lab (Settings), for choosing sounds: debug builds only, never in a release. */
+    val soundLab: Boolean = BuildConfig.DEBUG
+
+    /** Sound effects through SoundPool: AppConfig's cues, plus the lab's changes where there is a lab. */
+    val sounds = Sounds(
+        SoundPoolPlayer(app), settings,
+        SoundTuning(if (soundLab) SharedPreferencesStore(app, "sound-lab") else null),
+    )
+
+    /** Each event is felt (the vibrator) and heard (sounds). */
+    val haptics: Haptics = Feedback(VibratorHaptics(app, settings), sounds)
 
     /** The best glass this phone draws: refraction needs Android 13, blur 12. */
     val bestGlass: GlassTier = when {

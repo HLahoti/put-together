@@ -192,7 +192,8 @@ Each platform has **one wiring point** that picks the implementations:
 | `Photo` (a picked photo, decoded upright) | `UriPhoto` (content resolver, EXIF) | `BrowserPhoto` (`createImageBitmap`) |
 | `BlobStore` (the library's files) | `FileBlobStore` (app files) | `IndexedDbBlobStore` |
 | `KeyValueStore` (settings, name) | `SharedPreferencesStore` | `LocalStorageStore` |
-| `Haptics` | `VibratorHaptics` | none (settings hide the haptics rows) |
+| `Haptics` | `Feedback`: `VibratorHaptics` + sounds | `Feedback`: sounds only (settings hide the haptics rows) |
+| `SoundPlayer` (sound effects) | `SoundPoolPlayer` | `WebAudioPlayer` (Web Audio, `sound.js`) |
 | `RoomSharing` | Android share sheet | share sheet on phones, copy link on computers |
 | `RoomKeeper` ("Keep a copy first") | `LibraryRoomKeeper` | `LibraryRoomKeeper` |
 | Back button (`PlatformBackHandler`) | Android back | browser back, via `WebNavigator` |

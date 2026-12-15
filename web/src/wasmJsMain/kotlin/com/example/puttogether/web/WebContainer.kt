@@ -13,6 +13,9 @@ import com.example.puttogether.image.PictureCodec
 import com.example.puttogether.online.LibraryRoomKeeper
 import com.example.puttogether.online.RoomHolder
 import com.example.puttogether.online.RoomKeeper
+import com.example.puttogether.sound.Feedback
+import com.example.puttogether.sound.SoundTuning
+import com.example.puttogether.sound.Sounds
 import com.example.puttogether.ui.glass.GlassTier
 import com.example.puttogether.ui.play.BoardPainters
 import com.example.puttogether.ui.theme.AppFonts
@@ -34,8 +37,20 @@ class WebContainer(val fonts: AppFonts) {
 
     val settings = UserSettings(LocalStorageStore("puttogether."))
 
-    /** Browsers have no haptics worth the name. */
-    val haptics: Haptics = Haptics.None
+    /**
+     * The Sound lab (Settings), for choosing sounds: only when served from this
+     * computer or the local network (web/serve.sh), never on the published site.
+     */
+    val soundLab: Boolean = isLocalHost()
+
+    /** Sound effects through Web Audio: AppConfig's cues, plus the lab's changes where there is a lab. */
+    val sounds = Sounds(
+        WebAudioPlayer(), settings,
+        SoundTuning(if (soundLab) LocalStorageStore("puttogether.soundlab.") else null),
+    )
+
+    /** Browsers have no haptics worth the name, so events are heard instead of felt. */
+    val haptics: Haptics = Feedback(Haptics.None, sounds)
 
     /** Skia draws the blur and refraction in the browser too. */
     val bestGlass: GlassTier = GlassTier.LIQUID

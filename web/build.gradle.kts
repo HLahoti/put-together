@@ -51,6 +51,8 @@ kotlin {
     sourceSets {
         wasmJsMain {
             kotlin.srcDir(generateBuildInfo)
+            // Sound effects, served at /sounds/ (the Android app ships the same folder as assets).
+            resources.srcDir(rootProject.file("shared-assets"))
         }
         wasmJsMain.dependencies {
             implementation(project(":ui"))
