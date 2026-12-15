@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -22,7 +25,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +43,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -55,11 +58,12 @@ import com.example.puttogether.data.UserSettings
 import com.example.puttogether.image.PictureCodec
 import com.example.puttogether.ui.glass.GlassCard
 import com.example.puttogether.ui.glass.GlassHost
-import com.example.puttogether.ui.glass.GlassIconButton
 import com.example.puttogether.ui.glass.GlassLabel
 import com.example.puttogether.ui.glass.GlassShapes
 import com.example.puttogether.ui.glass.GlassTextField
 import com.example.puttogether.ui.glass.PillButton
+import com.example.puttogether.ui.home.AppMode
+import com.example.puttogether.ui.home.ModeSwitch
 import com.example.puttogether.ui.privacy.PhotoConsentNotice
 import com.example.puttogether.ui.privacy.rememberPhotoConsent
 import com.example.puttogether.ui.theme.TableBackground
@@ -76,6 +80,7 @@ fun LobbyScreen(
     joinCode: String? = null,
     /** What to do when rooms aren't set up in this build (which config file to add). */
     setupHint: String,
+    /** Back to the home screen: the Offline side of the mode switch, and the system back button. */
     onBack: () -> Unit,
     /** Opens the platform's photo picker, for a new puzzle to host. */
     onNewPhoto: () -> Unit,
@@ -107,12 +112,14 @@ fun LobbyScreen(
                 .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+                // Room for the mode switch, so the last card can scroll clear of it.
+                .padding(bottom = 76.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
+            // Same height as the home screen's title bar, so the title sits in the same place.
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Together", style = MaterialTheme.typography.headlineSmall, color = AppConfig.Palette.OnGlass)
             }
             val cardMod = Modifier.fillMaxWidth().widthIn(max = 560.dp)
@@ -160,6 +167,17 @@ fun LobbyScreen(
                     color = AppConfig.Palette.OnGlassFaint,
                 )
             }
+        }
+
+        // Hidden while the keyboard is up (typing a name or code), where it would cover the fields.
+        val keyboardUp = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        if (!keyboardUp) {
+            ModeSwitch(
+                AppMode.TOGETHER,
+                onOffline = onBack,
+                onTogether = {},
+                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp),
+            )
         }
 
         TogetherBusyOverlay(vm)

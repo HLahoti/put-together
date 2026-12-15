@@ -35,8 +35,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
-import androidx.compose.material.icons.rounded.Groups
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -70,9 +68,7 @@ import com.example.puttogether.ui.glass.ActionRow
 import com.example.puttogether.ui.glass.GlassCard
 import com.example.puttogether.ui.glass.GlassHost
 import com.example.puttogether.ui.glass.GlassIconButton
-import com.example.puttogether.ui.glass.GlassPill
 import com.example.puttogether.ui.glass.GlassShapes
-import com.example.puttogether.ui.glass.GlassTab
 import com.example.puttogether.ui.glass.LocalHaptics
 import com.example.puttogether.ui.glass.PillButton
 import com.example.puttogether.ui.play.formatElapsed
@@ -174,10 +170,12 @@ fun HomeScreen(
         }
 
         // Where you are: your own puzzles (Offline) or rooms with friends (Together).
-        GlassPill(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp)) {
-            GlassTab("Offline", selected = true, onClick = {}, icon = Icons.Rounded.Person)
-            GlassTab("Together", selected = false, onClick = onTogether, icon = Icons.Rounded.Groups)
-        }
+        ModeSwitch(
+            AppMode.OFFLINE,
+            onOffline = {},
+            onTogether = onTogether,
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp),
+        )
 
         PhotoConsentNotice(photoConsent, Modifier.align(Alignment.Center))
 
