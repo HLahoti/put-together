@@ -34,8 +34,8 @@ android {
         applicationId = "com.harshlahoti.puttogether"
         minSdk = 24
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -86,6 +86,12 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+    }
+    // Sound effects (shared with the browser version): assets/sounds/…, stored
+    // uncompressed so SoundPool can read them straight from the APK.
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("shared-assets"))
+    androidResources {
+        noCompress += "ogg"
     }
 }
 
