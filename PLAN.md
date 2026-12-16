@@ -92,7 +92,7 @@ Pure Jigsaw):
 | Sort tray by colour | Later |
 | Hints ("where does this go?") | Later, off by default |
 | Undo (solo) | Later |
-| Timer and stats | Shown on the completion card. A live timer is opt-in |
+| Timer and stats | Shown on the completion card. A live timer is on by default and can be switched off |
 | Multiplayer co-op | v1 (milestone M5) |
 | Race mode (same photo, separate boards) | Later, via `PuzzleSession` |
 
@@ -556,8 +556,8 @@ read in order to join. The photo and the moves stay visible to members only.
    pills and fade to ~30% while you drag, then come back when you lift.
 2. **One primary action per screen.** Everything else is one tap away in a glass sheet.
 3. **Preview, don't configure.** The sliders redraw cut lines over your photo live.
-4. **Quiet feedback.** Haptics and motion, not dialogs or toasts. No timers, scores,
-   streaks or nags unless you switch them on.
+4. **Quiet feedback.** Haptics and motion, not dialogs or toasts. No scores, streaks or
+   nags unless you switch them on. The timer shows by default and can be switched off.
 5. **Gestures first, each with a visible fallback.** Zoom-to-fit is also in the menu.
 6. **Calm colour.** The photo is the only saturated thing. The table is muted, there's one
    accent colour, spacing is generous and corner radii are consistent.

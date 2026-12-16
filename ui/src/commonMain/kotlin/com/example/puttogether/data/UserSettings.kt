@@ -78,7 +78,7 @@ class UserSettings(private val prefs: KeyValueStore) {
     private val _defaultFrame = bool(K_FRAME, true)
     val defaultFrame: StateFlow<Boolean> = _defaultFrame.asStateFlow()
 
-    private val _showTimer = bool(K_TIMER, false)
+    private val _showTimer = bool(K_TIMER, true)
     val showTimer: StateFlow<Boolean> = _showTimer.asStateFlow()
 
     private val _playerName = MutableStateFlow(prefs.getString(K_NAME) ?: "")
