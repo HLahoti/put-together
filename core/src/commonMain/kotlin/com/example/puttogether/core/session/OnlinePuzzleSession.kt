@@ -69,6 +69,12 @@ class OnlinePuzzleSession(
         if (!closed) room.dragTo(t?.let { Transform(q(it.x), q(it.y), it.rot) })
     }
 
+    override val sharedPause: StateFlow<TablePause?> get() = room.pause
+
+    override fun setPaused(paused: Boolean) {
+        if (!closed) room.setPaused(paused)
+    }
+
     /** A copy of the board as it stands, e.g. to keep a solo copy. */
     fun snapshot(): BoardState = log.board.copy()
 

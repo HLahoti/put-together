@@ -72,6 +72,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -116,6 +117,10 @@ fun PlayScreen(
     LifecycleResumeEffect(vm) {
         vm.onResume()
         onPauseOrDispose { vm.onPause() }
+    }
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(vm, windowFocused) {
+        if (!windowFocused) vm.onFocusLost()
     }
 
     GlassHost(
@@ -266,7 +271,7 @@ private fun PlayChrome(
     Box(Modifier.fillMaxSize().padding(insets)) {
         // Paused: the whole game area is one big "continue" button. It sits
         // under the top bar and room bar, so those still work.
-        if (vm.paused) PausedLayer(vm::resume)
+        if (vm.paused) PausedLayer(vm.pausedBy, vm.sharedPause, vm::resume)
 
         // Top: back and progress.
         Row(
@@ -337,13 +342,15 @@ private fun PlayChrome(
 
 /** Covers the game area while paused; a press anywhere on it continues. */
 @Composable
-private fun PausedLayer(onContinue: () -> Unit) {
+private fun PausedLayer(by: String?, forEveryone: Boolean, onContinue: () -> Unit) {
     val haptics = LocalHaptics.current
+    val title = if (by != null) "Paused by $by" else "Paused"
+    val hint = if (forEveryone) "Tap anywhere to continue for everyone" else "Tap anywhere to continue"
     Box(
         Modifier
             .fillMaxSize()
             .semantics {
-                contentDescription = "Paused. Tap anywhere to continue"
+                contentDescription = "$title. $hint"
                 onClick("Continue") { onContinue(); true }
             }
             .pointerInput(Unit) {
@@ -363,9 +370,9 @@ private fun PausedLayer(onContinue: () -> Unit) {
         GlassCard(Modifier.widthIn(max = 300.dp).padding(24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(Icons.Rounded.Pause, null, tint = AppConfig.Palette.OnGlass, modifier = Modifier.size(26.dp))
-                Text("Paused", style = MaterialTheme.typography.headlineSmall, color = AppConfig.Palette.OnGlass)
+                Text(title, style = MaterialTheme.typography.headlineSmall, color = AppConfig.Palette.OnGlass)
             }
-            Text("Tap anywhere to continue", style = MaterialTheme.typography.bodyMedium, color = AppConfig.Palette.OnGlassDim)
+            Text(hint, style = MaterialTheme.typography.bodyMedium, color = AppConfig.Palette.OnGlassDim)
         }
     }
 }

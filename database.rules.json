@@ -47,6 +47,13 @@
             "$other": { ".validate": false }
           }
         },
+        "pause": {
+          ".write": "auth != null && root.child('rooms/' + $code + '/members/' + auth.uid).exists()",
+          ".validate": "newData.hasChildren(['by'])",
+          "by": { ".validate": "newData.val() === auth.uid" },
+          "at": { ".validate": "newData.isNumber() && newData.val() <= now" },
+          "$other": { ".validate": false }
+        },
         "$other": { ".validate": false }
       }
     },

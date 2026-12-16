@@ -8,6 +8,7 @@ import com.example.puttogether.core.online.RoomSession
 import com.example.puttogether.core.online.RoomState
 import com.example.puttogether.core.online.RoomStatus
 import com.example.puttogether.core.session.Peer
+import com.example.puttogether.core.session.TablePause
 import com.example.puttogether.firebase.RtdbSchema as S
 import com.example.puttogether.firebase.js.DataSnapshot
 import com.example.puttogether.firebase.js.Database
@@ -71,7 +72,14 @@ internal class WebRtdbRoomSession(
     private val _peers = MutableStateFlow<List<Peer>>(emptyList())
     override val peers: StateFlow<List<Peer>> = _peers.asStateFlow()
 
+    private val _pause = MutableStateFlow<TablePause?>(null)
+    override val pause: StateFlow<TablePause?> = _pause.asStateFlow()
+
     private var members = emptyMap<String, RtdbWire.Seat>()
+
+    /** Who paused the room ("" if unknown), null while it runs; [pauseKnown] once the room has said. */
+    private var pausedBy: String? = null
+    private var pauseKnown = false
     private var presence = emptyMap<String, RtdbWire.Presence>()
 
     /** Detach functions of the listeners. */
@@ -103,6 +111,11 @@ internal class WebRtdbRoomSession(
         }
         value(ref(db, S.presence(code))) { snap ->
             presence = RtdbWire.presences(fromJs(snap.`val`()))
+            publish()
+        }
+        value(ref(db, "$roomPath/${S.PAUSE}")) { snap ->
+            pausedBy = RtdbWire.pausedBy(fromJs(snap.`val`()))
+            pauseKnown = true
             publish()
         }
         scope.launch {
@@ -159,6 +172,18 @@ internal class WebRtdbRoomSession(
         update(myPresence, toJs(RtdbWire.drag(t))!!)
     }
 
+    override fun setPaused(paused: Boolean) {
+        if (closed) return
+        val pauseRef = ref(db, "$roomPath/${S.PAUSE}")
+        if (paused) set(pauseRef, toJs(RtdbWire.pause(selfId))) else remove(pauseRef)
+    }
+
+    override suspend fun pauseIfAlone() {
+        if (closed) return
+        val snap = withTimeoutOrNull(5_000) { get(ref(db, S.presence(code))).await() } ?: return
+        if (!RtdbWire.othersPresent(fromJs(snap.`val`()), selfId)) setPaused(true)
+    }
+
     override suspend fun leave() {
         if (closed || leaving) return
         leaving = true
@@ -204,6 +229,10 @@ internal class WebRtdbRoomSession(
                 members = members.map { (uid, m) -> Member(uid, m.name, m.seat, uid == selfId || presence.containsKey(uid)) }
                     .sortedBy { it.seat },
             )
+        }
+        if (pauseKnown) {
+            val by = pausedBy
+            _pause.value = TablePause(by != null, if (by == null || by == selfId) null else members[by]?.name ?: "Someone")
         }
     }
 

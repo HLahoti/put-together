@@ -10,6 +10,7 @@ import com.example.puttogether.core.online.RoomSession
 import com.example.puttogether.core.online.RoomState
 import com.example.puttogether.core.online.RoomStatus
 import com.example.puttogether.core.session.Peer
+import com.example.puttogether.core.session.TablePause
 import com.example.puttogether.firebase.RtdbSchema as S
 import com.google.firebase.database.ChildEventListener
 import com.google.firebase.database.DataSnapshot
@@ -57,7 +58,14 @@ internal class RtdbRoomSession(
     private val _peers = MutableStateFlow<List<Peer>>(emptyList())
     override val peers: StateFlow<List<Peer>> = _peers.asStateFlow()
 
+    private val _pause = MutableStateFlow<TablePause?>(null)
+    override val pause: StateFlow<TablePause?> = _pause.asStateFlow()
+
     private var members = emptyMap<String, RtdbWire.Seat>()
+
+    /** Who paused the room ("" if unknown), null while it runs; [pauseKnown] once the room has said. */
+    private var pausedBy: String? = null
+    private var pauseKnown = false
     private var presence = emptyMap<String, RtdbWire.Presence>()
     private val attached = ArrayList<Pair<Query, Any>>()
     private var onRejected: ((String) -> Unit)? = null
@@ -95,6 +103,11 @@ internal class RtdbRoomSession(
         }
         value(presenceRef) { snap ->
             presence = RtdbWire.presences(snap.value)
+            publish()
+        }
+        value(roomRef.child(S.PAUSE)) { snap ->
+            pausedBy = RtdbWire.pausedBy(snap.value)
+            pauseKnown = true
             publish()
         }
         main.postDelayed(heartbeat, heartbeatMs)
@@ -141,6 +154,18 @@ internal class RtdbRoomSession(
         if (closed || t == drag) return
         drag = t
         myPresence.updateChildren(RtdbWire.drag(t))
+    }
+
+    override fun setPaused(paused: Boolean) {
+        if (closed) return
+        val ref = roomRef.child(S.PAUSE)
+        if (paused) ref.setValue(RtdbWire.pause(selfId)) else ref.removeValue()
+    }
+
+    override suspend fun pauseIfAlone() {
+        if (closed) return
+        val snap = withTimeoutOrNull(5_000) { presenceRef.get().await() } ?: return
+        if (!RtdbWire.othersPresent(snap.value, selfId)) setPaused(true)
     }
 
     override suspend fun leave() {
@@ -192,6 +217,10 @@ internal class RtdbRoomSession(
                 members = members.map { (uid, m) -> Member(uid, m.name, m.seat, uid == selfId || presence.containsKey(uid)) }
                     .sortedBy { it.seat },
             )
+        }
+        if (pauseKnown) {
+            val by = pausedBy
+            _pause.value = TablePause(by != null, if (by == null || by == selfId) null else members[by]?.name ?: "Someone")
         }
     }
 

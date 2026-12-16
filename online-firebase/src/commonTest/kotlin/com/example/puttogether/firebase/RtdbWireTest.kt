@@ -65,4 +65,14 @@ class RtdbWireTest {
         assertEquals(Transform(1.0, 2.0, 2), p.getValue("u1").drag)
         assertNull(p.getValue("u2").drag)
     }
+
+    @Test
+    fun pauseSaysWhoPausedAndWhetherOthersAreHere() {
+        assertEquals("u1", RtdbWire.pausedBy(RtdbWire.pause("u1")))
+        assertNull(RtdbWire.pausedBy(null))
+        assertEquals("", RtdbWire.pausedBy(mapOf("odd" to 1)))
+        assertFalse(RtdbWire.othersPresent(null, "me"))
+        assertFalse(RtdbWire.othersPresent(mapOf("me" to mapOf(S.SEAT to 0L)), "me"))
+        assertTrue(RtdbWire.othersPresent(mapOf("me" to mapOf(S.SEAT to 0L), "you" to mapOf(S.SEAT to 1L)), "me"))
+    }
 }

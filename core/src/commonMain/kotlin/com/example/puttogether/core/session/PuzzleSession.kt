@@ -35,9 +35,22 @@ interface PuzzleSession {
     /** Shares where the held group is right now, for live drag; null when not dragging. */
     fun dragTo(t: Transform?) {}
 
+    /**
+     * Together: the pause everyone at the table shares, null until the room
+     * has said. Solo play has none (this property is null): pausing there is
+     * the player's own business.
+     */
+    val sharedPause: StateFlow<TablePause?>? get() = null
+
+    /** Together: pauses or continues the puzzle for everyone at the table. */
+    fun setPaused(paused: Boolean) {}
+
     /** Stops listening and saves; idempotent. */
     fun close()
 }
+
+/** Whether the table is paused; [byName] is who paused it, null when it was this player. */
+data class TablePause(val paused: Boolean, val byName: String? = null)
 
 /** Someone else at the table. */
 data class Peer(

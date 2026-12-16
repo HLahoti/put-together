@@ -89,6 +89,9 @@ class OnlinePuzzleSessionTest {
 
         override fun hold(piece: Int?) { held = piece }
         override fun dragTo(t: Transform?) {}
+        override val pause: StateFlow<TablePause?> = MutableStateFlow(null)
+        override fun setPaused(paused: Boolean) {}
+        override suspend fun pauseIfAlone() {}
         override suspend fun leave() {}
         override fun close() { onOp = null }
     }

@@ -102,9 +102,18 @@ class PlayViewModel(
     /**
      * The board is hidden and the clock stopped. Every unfinished puzzle opens
      * paused, so the clock waits while friends join or the player gets ready.
+     * In a room the pause is the table's: anyone pausing or continuing does
+     * it for everyone.
      */
     var paused by mutableStateOf(true)
         private set
+
+    /** In a room, who paused it when it was someone else; null otherwise. */
+    var pausedBy by mutableStateOf<String?>(null)
+        private set
+
+    /** In a room, where pausing is shared, rather than solo play. */
+    val sharedPause: Boolean get() = ready && session.sharedPause != null
     val canRestart: Boolean get() = ::opened.isInitialized && opened.canRestart
     val canKeepCopy: Boolean get() = ::opened.isInitialized && opened.keepCopy != null
 
@@ -195,6 +204,9 @@ class PlayViewModel(
             updateClock()
             viewModelScope.launch { session.version.collect { onBoardChanged() } }
             viewModelScope.launch { session.peers.collect { onPeers(it) } }
+            session.sharedPause?.let { table ->
+                viewModelScope.launch { table.collect { p -> if (p != null) onTablePause(p.paused, p.byName) } }
+            }
             viewModelScope.launch {
                 while (true) {
                     elapsedShownMs = elapsed()
@@ -779,20 +791,42 @@ class PlayViewModel(
         elapsedShownMs = elapsed()
     }
 
-    /** Hides the board and stops the clock. */
+    /** Hides the board and stops the clock; in a room, for everyone. */
     fun pause() {
         if (!ready || solved || paused) return
         if (drag != null) endDrag()
         paused = true
+        pausedBy = null
         updateClock()
+        session.setPaused(true)
         scheduleSave()
     }
 
-    /** Shows the board again and restarts the clock. */
+    /** Shows the board again and restarts the clock; in a room, for everyone. */
     fun resume() {
         if (!paused) return
         paused = false
+        pausedBy = null
         updateClock()
+        if (ready) session.setPaused(false)
+    }
+
+    /** The room was paused or continued, by anyone (this player's own changes echo back too). */
+    private fun onTablePause(on: Boolean, by: String?) {
+        if (solved) return
+        if (on && drag != null) endDrag()
+        paused = on
+        pausedBy = if (on) by else null
+        updateClock()
+    }
+
+    /**
+     * The window lost focus: another app or window is in front, or the
+     * notification shade is down. Solo play pauses; a room plays on, since
+     * pausing there would stop everyone.
+     */
+    fun onFocusLost() {
+        if (ready && !sharedPause) pause()
     }
 
     fun onResume() {
@@ -802,9 +836,10 @@ class PlayViewModel(
 
     fun onPause() {
         inFront = false
-        // Leaving the screen (another app, tab or screen) pauses, so the board
-        // isn't sitting there with the clock about to run on return.
-        if (ready && !solved) paused = true
+        // Leaving the screen (another app, tab or screen) pauses solo play, so
+        // the board isn't sitting there with the clock about to run on return.
+        // A room plays on for the others; this player's clock just stops.
+        if (ready && !solved && !sharedPause) paused = true
         updateClock()
         if (ready && !discarded) {
             saveJob?.cancel()

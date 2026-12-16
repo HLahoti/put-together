@@ -87,7 +87,7 @@ builds; release builds always use the real project.
 ```sh
 ./gradlew :core:allTests                              # puzzle engine, board, snapping, sync (31 tests, JVM + Wasm)
 ./gradlew :online-firebase:allTests                   # what rooms write to the database (Android + Wasm)
-cd rules-tests && npm install && npm test             # database rules on the emulator (32 tests)
+cd rules-tests && npm install && npm test             # database rules on the emulator (36 tests)
 cd tools/room-cleanup && npm install && npm test      # cleanup script on the emulator (4 tests)
 ```
 

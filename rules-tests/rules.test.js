@@ -199,6 +199,28 @@ describe('presence', () => {
   });
 });
 
+describe('pausing', () => {
+  it('lets any member pause the room as themselves, and continue it', async () => {
+    await openRoom('ann', ['bob']);
+    await assertSucceeds(set(ref(db('bob'), `rooms/${CODE}/pause`), { by: 'bob', at: serverTimestamp() }));
+    await assertSucceeds(remove(ref(db('ann'), `rooms/${CODE}/pause`)));
+  });
+  it('refuses pausing as someone else, with unknown fields, or from outside the room', async () => {
+    await openRoom('ann', ['bob']);
+    await assertFails(set(ref(db('bob'), `rooms/${CODE}/pause`), { by: 'ann' }));
+    await assertFails(set(ref(db('bob'), `rooms/${CODE}/pause`), { by: 'bob', why: 'tea' }));
+    await assertFails(set(ref(db('zed'), `rooms/${CODE}/pause`), { by: 'zed' }));
+  });
+  it('refuses pausing a room that does not exist', async () => {
+    await assertFails(set(ref(db('ann'), `rooms/${CODE}/pause`), { by: 'ann' }));
+  });
+  it('lets the last player delete a paused room', async () => {
+    await openRoom('ann');
+    await assertSucceeds(set(ref(db('ann'), `rooms/${CODE}/pause`), { by: 'ann', at: serverTimestamp() }));
+    await assertSucceeds(remove(ref(db('ann'), `rooms/${CODE}`)));
+  });
+});
+
 describe('leaving', () => {
   const everything = { [`rooms/${CODE}`]: null, [`images/${CODE}`]: null, [`ops/${CODE}`]: null, [`presence/${CODE}`]: null };
 

@@ -4,6 +4,7 @@ import com.example.puttogether.core.board.BoardOp
 import com.example.puttogether.core.model.PuzzleSpec
 import com.example.puttogether.core.model.Transform
 import com.example.puttogether.core.session.Peer
+import com.example.puttogether.core.session.TablePause
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.random.Random
 
@@ -109,6 +110,18 @@ interface RoomSession {
     fun hold(piece: Int?)
 
     fun dragTo(t: Transform?)
+
+    /** Whether the puzzle is paused for everyone here; null until the room has said. */
+    val pause: StateFlow<TablePause?>
+
+    /** Pauses or continues the puzzle for everyone in the room. */
+    fun setPaused(paused: Boolean)
+
+    /**
+     * Pauses the room if nobody else is in it right now, so the clock waits
+     * for friends. Best effort: does nothing if the room can't be read.
+     */
+    suspend fun pauseIfAlone()
 
     /** Leaves for good: frees the seat, and deletes the room if nobody else is in it. */
     suspend fun leave()

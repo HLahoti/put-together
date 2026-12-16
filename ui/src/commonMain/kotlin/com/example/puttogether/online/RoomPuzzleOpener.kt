@@ -45,6 +45,8 @@ class RoomPuzzleOpener(
             val image = decoder.decode(room.image) ?: throw PlayException("Couldn't open the room's picture.")
             Triple(cut, ScatterLayout.initialBoard(cut, spec), image)
         }
+        // Alone here: the puzzle waits paused for friends, like solo play.
+        room.pauseIfAlone()
         // On the main thread: the room delivers ops there.
         val session = OnlinePuzzleSession(spec, cut, room, base)
         return OpenedPuzzle(

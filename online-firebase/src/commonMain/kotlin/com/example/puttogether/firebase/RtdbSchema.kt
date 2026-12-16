@@ -8,6 +8,7 @@ package com.example.puttogether.firebase
  *   rooms/{code}/spec          json (PuzzleSpec), rows, cols, pieces
  *   rooms/{code}/seats/{0..7}  uid: claimed only while empty, a hard cap of 8 players
  *   rooms/{code}/members/{uid} name, seat, joinedAt
+ *   rooms/{code}/pause         by, at: there while the puzzle is paused for everyone
  *   images/{code}/{i}          base64 chunks of the shared picture (members read)
  *   ops/{code}/{pushKey}       by, k (d=drop, t=tray), p, x, y, o, w ("1,2"), l
  *   presence/{code}/{uid}      name, seat, h (held piece), x, y, o (live drag), at
@@ -28,6 +29,7 @@ internal object RtdbSchema {
     const val SPEC = "spec"
     const val SEATS = "seats"
     const val MEMBERS = "members"
+    const val PAUSE = "pause"
 
     // meta
     const val HOST = "host"

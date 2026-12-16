@@ -83,6 +83,15 @@ internal object RtdbWire {
     /** The live-drag part of presence, for an update. */
     fun drag(t: Transform?): Map<String, Any?> = mapOf(S.X to t?.x, S.Y to t?.y, S.ROT to t?.rot)
 
+    /** rooms/{code}/pause while [uid]'s pause holds; removing it continues. */
+    fun pause(uid: String): Map<String, Any?> = mapOf(S.BY to uid, S.AT to SERVER_TIME)
+
+    /** Who paused the room, from rooms/{code}/pause; null when it isn't paused. */
+    fun pausedBy(value: Any?): String? = if (value == null) null else child(value, S.BY) as? String ?: ""
+
+    /** Whether anyone but [selfId] is in presence/{code}. */
+    fun othersPresent(value: Any?, selfId: String): Boolean = entries(value).any { it.first != selfId }
+
     class Seat(val name: String, val seat: Int)
     class Presence(val holding: Int?, val drag: Transform?)
 
