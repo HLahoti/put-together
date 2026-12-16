@@ -56,6 +56,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -110,6 +111,8 @@ fun PlayScreen(
     onRestarted: () -> Unit,
     /** Extra chrome for Together (players, room code); null in solo. */
     roomBar: (@Composable () -> Unit)? = null,
+    /** A dialog is on top (such as leaving a room): the Paused card steps aside, and taps don't continue. */
+    covered: Boolean = false,
 ) {
     val table by settings.table.collectAsState()
     val anchor = remember { BoardAnchor() }
@@ -141,7 +144,7 @@ fun PlayScreen(
         when (val phase = vm.phase) {
             is PlayViewModel.Phase.Loading -> LoadingCard(phase.progress, onBack)
             is PlayViewModel.Phase.Failed -> FailedCard(phase.message, onBack)
-            PlayViewModel.Phase.Ready -> PlayChrome(vm, settings, anchor, onBack, onRestarted, roomBar)
+            PlayViewModel.Phase.Ready -> PlayChrome(vm, settings, anchor, onBack, onRestarted, roomBar, covered)
         }
     }
 }
@@ -261,6 +264,7 @@ private fun PlayChrome(
     onBack: () -> Unit,
     onRestarted: () -> Unit,
     roomBar: (@Composable () -> Unit)?,
+    covered: Boolean,
 ) {
     val insets = WindowInsets.safeDrawing.asPaddingValues()
     val dim by animateFloatAsState(if (vm.drag != null) AppConfig.Motion.CHROME_DIM_ALPHA else 1f, label = "chrome")
@@ -271,7 +275,7 @@ private fun PlayChrome(
     Box(Modifier.fillMaxSize().padding(insets)) {
         // Paused: the whole game area is one big "continue" button. It sits
         // under the top bar and room bar, so those still work.
-        if (vm.paused) PausedLayer(vm.pausedBy, vm.sharedPause, vm::resume)
+        if (vm.paused) PausedLayer(vm.pausedBy, vm.sharedPause, covered, vm::resume)
 
         // Top: back and progress.
         Row(
@@ -342,16 +346,20 @@ private fun PlayChrome(
 
 /** Covers the game area while paused; a press anywhere on it continues. */
 @Composable
-private fun PausedLayer(by: String?, forEveryone: Boolean, onContinue: () -> Unit) {
+private fun PausedLayer(by: String?, forEveryone: Boolean, covered: Boolean, onContinue: () -> Unit) {
     val haptics = LocalHaptics.current
     val title = if (by != null) "Paused by $by" else "Paused"
     val hint = if (forEveryone) "Tap anywhere to continue for everyone" else "Tap anywhere to continue"
+    // Read inside the long-lived gesture loop, so it sees the latest value.
+    val isCovered by rememberUpdatedState(covered)
     Box(
         Modifier
             .fillMaxSize()
             .semantics {
-                contentDescription = "$title. $hint"
-                onClick("Continue") { onContinue(); true }
+                if (!covered) {
+                    contentDescription = "$title. $hint"
+                    onClick("Continue") { onContinue(); true }
+                }
             }
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -361,18 +369,23 @@ private fun PausedLayer(by: String?, forEveryone: Boolean, onContinue: () -> Uni
                         val event = awaitPointerEvent()
                         event.changes.forEach { it.consume() }
                     } while (event.changes.any { it.pressed })
-                    haptics.play(HapticEvent.TAP)
-                    onContinue()
+                    // Under a dialog, a tap beside it just does nothing.
+                    if (!isCovered) {
+                        haptics.play(HapticEvent.TAP)
+                        onContinue()
+                    }
                 }
             },
         contentAlignment = Alignment.Center,
     ) {
-        GlassCard(Modifier.widthIn(max = 300.dp).padding(24.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Rounded.Pause, null, tint = AppConfig.Palette.OnGlass, modifier = Modifier.size(26.dp))
-                Text(title, style = MaterialTheme.typography.headlineSmall, color = AppConfig.Palette.OnGlass)
+        AnimatedVisibility(!covered, enter = fadeIn(), exit = fadeOut()) {
+            GlassCard(Modifier.widthIn(max = 300.dp).padding(24.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Rounded.Pause, null, tint = AppConfig.Palette.OnGlass, modifier = Modifier.size(26.dp))
+                    Text(title, style = MaterialTheme.typography.headlineSmall, color = AppConfig.Palette.OnGlass)
+                }
+                Text(hint, style = MaterialTheme.typography.bodyMedium, color = AppConfig.Palette.OnGlassDim)
             }
-            Text(hint, style = MaterialTheme.typography.bodyMedium, color = AppConfig.Palette.OnGlassDim)
         }
     }
 }

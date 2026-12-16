@@ -128,6 +128,7 @@ fun RoomScreen(
             onBack = { if (ready) confirmLeave = true else onLeft() },
             onRestarted = {},
             roomBar = { RoomBar(code, state, expanded, sharing, onToggle = { expanded = !expanded }, onLeave = { confirmLeave = true }) },
+            covered = confirmLeave || state.status == RoomStatus.CLOSED,
         )
 
         AnimatedVisibility(confirmLeave, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.Center)) {
