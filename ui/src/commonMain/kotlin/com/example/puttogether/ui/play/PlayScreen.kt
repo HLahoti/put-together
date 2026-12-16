@@ -136,7 +136,10 @@ fun PlayScreen(
                     val veil by animateFloatAsState(if (vm.paused) full else 0f, label = "pauseVeil")
                     BoardCanvas(vm, anchor, Modifier.blur(blur))
                     // Drawn here, behind the chrome, so the glass panels see the veiled board.
-                    if (veil > 0f) Box(Modifier.fillMaxSize().background(table.colors().first.copy(alpha = veil)))
+                    if (veil > 0f) {
+                        if (canBlur) Box(Modifier.fillMaxSize().background(table.colors().first.copy(alpha = veil)))
+                        else TableBackground(table, Modifier.fillMaxSize().alpha(veil))
+                    }
                 }
             }
         },

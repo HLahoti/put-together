@@ -134,8 +134,8 @@ object AppConfig {
         /** A veil of the table's colour over the paused board, so nothing shows through. */
         const val PAUSE_VEIL_ALPHA: Float = 0.45f
 
-        /** The same veil where blur isn't available (Android before 12): nearly solid. */
-        const val PAUSE_VEIL_ALPHA_NO_BLUR: Float = 0.96f
+        /** Where blur isn't available (Android before 12) the veil is the bare table, fully solid, so nothing shows through. */
+        const val PAUSE_VEIL_ALPHA_NO_BLUR: Float = 1f
 
         /** Controls fade to this while a piece is held. */
         const val CHROME_DIM_ALPHA: Float = 0.25f
