@@ -28,6 +28,8 @@ actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {
     }
 }
 
+actual val canBlur: Boolean = true
+
 /**
  * The browser's back button, as screens see it: the web app's navigator calls
  * [handle] first, and only goes back a screen when no screen wants the press

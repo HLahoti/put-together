@@ -128,6 +128,15 @@ object AppConfig {
         /** The finished photo fades in over the pieces over this long. */
         const val REVEAL_MS: Int = 1400
 
+        /** How strongly the board blurs while paused. */
+        val PAUSE_BLUR: Dp = 28.dp
+
+        /** A veil of the table's colour over the paused board, so nothing shows through. */
+        const val PAUSE_VEIL_ALPHA: Float = 0.45f
+
+        /** The same veil where blur isn't available (Android before 12): nearly solid. */
+        const val PAUSE_VEIL_ALPHA_NO_BLUR: Float = 0.96f
+
         /** Controls fade to this while a piece is held. */
         const val CHROME_DIM_ALPHA: Float = 0.25f
     }

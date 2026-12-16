@@ -98,6 +98,13 @@ class PlayViewModel(
         private set
     var elapsedShownMs by mutableLongStateOf(0L)
         private set
+
+    /**
+     * The board is hidden and the clock stopped. Every unfinished puzzle opens
+     * paused, so the clock waits while friends join or the player gets ready.
+     */
+    var paused by mutableStateOf(true)
+        private set
     val canRestart: Boolean get() = ::opened.isInitialized && opened.canRestart
     val canKeepCopy: Boolean get() = ::opened.isInitialized && opened.keepCopy != null
 
@@ -144,6 +151,9 @@ class PlayViewModel(
     private var elapsedBase = 0L
     private var resumedAt = 0L
 
+    /** Whether the screen is in front; the clock never runs behind other apps or tabs. */
+    private var inFront = false
+
     init {
         viewModelScope.launch { load() }
     }
@@ -173,13 +183,16 @@ class PlayViewModel(
             val b = session.board
             borderDone = isBorderDone()
             solved = b.isSolved(session.spec.frame)
-            if (solved) reveal = 1f
+            if (solved) {
+                reveal = 1f
+                paused = false
+            }
             progress = b.progress()
             trayPieces = computeTray()
             trayOpen = trayPieces.isNotEmpty()
             phase = Phase.Ready
             if (viewportSet) camera = fitCamera()
-            if (resumedAt == 0L && !solved) resumedAt = realtimeMillis()
+            updateClock()
             viewModelScope.launch { session.version.collect { onBoardChanged() } }
             viewModelScope.launch { session.peers.collect { onPeers(it) } }
             viewModelScope.launch {
@@ -432,7 +445,7 @@ class PlayViewModel(
     }
 
     fun startDrag(piece: Int, pointer: Offset): Boolean {
-        if (!ready || drag != null) return false
+        if (!ready || paused || drag != null) return false
         val b = session.board
         val g = b.groupOf(piece)
         if (b.isLocked(g)) return false
@@ -451,7 +464,7 @@ class PlayViewModel(
 
     /** Starts dragging a piece out of the tray; [pointer] is in board coordinates. */
     fun startTrayDrag(piece: Int, pointer: Offset): Boolean {
-        if (!ready || drag != null) return false
+        if (!ready || paused || drag != null) return false
         val b = session.board
         val g = b.groupOf(piece)
         if (!b.isInTray(g)) return false
@@ -516,7 +529,7 @@ class PlayViewModel(
 
     /** A tap on a piece turns it a quarter, when the puzzle has rotation on. */
     fun tapPiece(piece: Int) {
-        if (!ready || !session.spec.rotation || drag != null) return
+        if (!ready || paused || !session.spec.rotation || drag != null) return
         val b = session.board
         val g = b.groupOf(piece)
         if (b.isLocked(g) || b.isInTray(g)) return
@@ -643,8 +656,8 @@ class PlayViewModel(
         }
         if (!solved && b.isSolved(session.spec.frame)) {
             solved = true
-            elapsedBase = elapsed()
-            resumedAt = 0L
+            paused = false
+            updateClock()
             revealStart = nanoTime()
             haptics.play(HapticEvent.COMPLETE)
             updateAnimating()
@@ -754,15 +767,45 @@ class PlayViewModel(
     private fun elapsed(): Long =
         elapsedBase + if (resumedAt > 0) realtimeMillis() - resumedAt else 0L
 
-    fun onResume() {
-        if (ready && !solved && resumedAt == 0L) resumedAt = realtimeMillis()
-    }
-
-    fun onPause() {
-        if (resumedAt > 0) {
+    /** Runs the clock only while the puzzle is open, in front, unfinished and not paused. */
+    private fun updateClock() {
+        val run = ready && inFront && !solved && !paused
+        if (run && resumedAt == 0L) {
+            resumedAt = realtimeMillis()
+        } else if (!run && resumedAt > 0L) {
             elapsedBase = elapsed()
             resumedAt = 0L
         }
+        elapsedShownMs = elapsed()
+    }
+
+    /** Hides the board and stops the clock. */
+    fun pause() {
+        if (!ready || solved || paused) return
+        if (drag != null) endDrag()
+        paused = true
+        updateClock()
+        scheduleSave()
+    }
+
+    /** Shows the board again and restarts the clock. */
+    fun resume() {
+        if (!paused) return
+        paused = false
+        updateClock()
+    }
+
+    fun onResume() {
+        inFront = true
+        updateClock()
+    }
+
+    fun onPause() {
+        inFront = false
+        // Leaving the screen (another app, tab or screen) pauses, so the board
+        // isn't sitting there with the clock about to run on return.
+        if (ready && !solved) paused = true
+        updateClock()
         if (ready && !discarded) {
             saveJob?.cancel()
             viewModelScope.launch { opened.save(elapsedBase) }

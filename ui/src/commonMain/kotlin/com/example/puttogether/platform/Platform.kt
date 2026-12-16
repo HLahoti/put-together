@@ -19,3 +19,6 @@ expect fun Throwable.isOutOfMemory(): Boolean
 /** Handles the system back gesture or button; nothing where there's none. */
 @Composable
 expect fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit)
+
+/** Whether Modifier.blur does anything here (Android 12 and later, and the browser). */
+expect val canBlur: Boolean

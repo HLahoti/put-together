@@ -1,6 +1,7 @@
 package com.example.puttogether.ui.play
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -41,6 +42,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.FitScreen
 import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -58,6 +61,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -69,6 +73,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -85,7 +90,9 @@ import com.example.puttogether.ui.glass.LocalHaptics
 import com.example.puttogether.haptics.HapticEvent
 import com.example.puttogether.ui.glass.GlassSurface
 import com.example.puttogether.ui.glass.PillButton
+import com.example.puttogether.platform.canBlur
 import com.example.puttogether.ui.theme.TableBackground
+import com.example.puttogether.ui.theme.colors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.isActive
 
@@ -115,7 +122,14 @@ fun PlayScreen(
         background = { mod ->
             Box(mod) {
                 TableBackground(table, Modifier.fillMaxSize())
-                if (vm.phase == PlayViewModel.Phase.Ready) BoardCanvas(vm, anchor)
+                if (vm.phase == PlayViewModel.Phase.Ready) {
+                    val blur by animateDpAsState(if (vm.paused && canBlur) AppConfig.Motion.PAUSE_BLUR else 0.dp, label = "pauseBlur")
+                    val full = if (canBlur) AppConfig.Motion.PAUSE_VEIL_ALPHA else AppConfig.Motion.PAUSE_VEIL_ALPHA_NO_BLUR
+                    val veil by animateFloatAsState(if (vm.paused) full else 0f, label = "pauseVeil")
+                    BoardCanvas(vm, anchor, Modifier.blur(blur))
+                    // Drawn here, behind the chrome, so the glass panels see the veiled board.
+                    if (veil > 0f) Box(Modifier.fillMaxSize().background(table.colors().first.copy(alpha = veil)))
+                }
             }
         },
     ) {
@@ -128,7 +142,7 @@ fun PlayScreen(
 }
 
 @Composable
-private fun BoardCanvas(vm: PlayViewModel, anchor: BoardAnchor) {
+private fun BoardCanvas(vm: PlayViewModel, anchor: BoardAnchor, modifier: Modifier = Modifier) {
     val density = LocalDensity.current
     // System bars only: a keyboard still closing from the previous screen must not shrink the fit.
     val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
@@ -144,7 +158,7 @@ private fun BoardCanvas(vm: PlayViewModel, anchor: BoardAnchor) {
     }
 
     Canvas(
-        Modifier
+        modifier
             .fillMaxSize()
             .onGloballyPositioned { anchor.coords = it }
             .onSizeChanged { vm.setViewport(it.width.toFloat(), it.height.toFloat(), topPx, bottomPx, density.density) }
@@ -247,8 +261,13 @@ private fun PlayChrome(
     val dim by animateFloatAsState(if (vm.drag != null) AppConfig.Motion.CHROME_DIM_ALPHA else 1f, label = "chrome")
     val showTimer by settings.showTimer.collectAsState()
     var peeking by remember { mutableStateOf(false) }
+    if (vm.paused) peeking = false
 
     Box(Modifier.fillMaxSize().padding(insets)) {
+        // Paused: the whole game area is one big "continue" button. It sits
+        // under the top bar and room bar, so those still work.
+        if (vm.paused) PausedLayer(vm::resume)
+
         // Top: back and progress.
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).alpha(dim),
@@ -257,7 +276,13 @@ private fun PlayChrome(
         ) {
             GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
             Spacer(Modifier.weight(1f))
-            ProgressPill(vm.progress, if (showTimer) vm.elapsedShownMs else null, vm.solved)
+            ProgressPill(
+                vm.progress,
+                if (showTimer) vm.elapsedShownMs else null,
+                vm.solved,
+                vm.paused,
+                onPauseToggle = { if (vm.paused) vm.resume() else vm.pause() },
+            )
             Spacer(Modifier.weight(1f))
             // Balances the back button so the progress pill stays centred.
             Spacer(Modifier.size(48.dp))
@@ -266,9 +291,14 @@ private fun PlayChrome(
             Box(Modifier.align(Alignment.TopCenter).padding(top = 68.dp).alpha(dim)) { roomBar() }
         }
 
-        // Bottom: tray and tools.
-        Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 10.dp),
+        // Bottom: tray and tools, put away while paused so no pieces show.
+        AnimatedVisibility(
+            !vm.paused,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) { Column(
+            Modifier.fillMaxWidth().padding(bottom = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -284,7 +314,7 @@ private fun PlayChrome(
                 PeekButton(peeking, onPeek = { peeking = it })
                 ToolButton(Icons.Rounded.FitScreen, "Fit to screen", false) { vm.fitAll() }
             }
-        }
+        } }
 
         AnimatedVisibility(peeking, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.Center)) {
             vm.photo?.let { image ->
@@ -305,14 +335,64 @@ private fun PlayChrome(
     }
 }
 
+/** Covers the game area while paused; a press anywhere on it continues. */
 @Composable
-private fun ProgressPill(progress: Float, elapsedMs: Long?, solved: Boolean) {
+private fun PausedLayer(onContinue: () -> Unit) {
+    val haptics = LocalHaptics.current
+    Box(
+        Modifier
+            .fillMaxSize()
+            .semantics {
+                contentDescription = "Paused. Tap anywhere to continue"
+                onClick("Continue") { onContinue(); true }
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false).consume()
+                    // Swallow the whole press (drags and pinches too), then continue.
+                    do {
+                        val event = awaitPointerEvent()
+                        event.changes.forEach { it.consume() }
+                    } while (event.changes.any { it.pressed })
+                    haptics.play(HapticEvent.TAP)
+                    onContinue()
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        GlassCard(Modifier.widthIn(max = 300.dp).padding(24.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(Icons.Rounded.Pause, null, tint = AppConfig.Palette.OnGlass, modifier = Modifier.size(26.dp))
+                Text("Paused", style = MaterialTheme.typography.headlineSmall, color = AppConfig.Palette.OnGlass)
+            }
+            Text("Tap anywhere to continue", style = MaterialTheme.typography.bodyMedium, color = AppConfig.Palette.OnGlassDim)
+        }
+    }
+}
+
+@Composable
+private fun ProgressPill(
+    progress: Float,
+    elapsedMs: Long?,
+    solved: Boolean,
+    paused: Boolean,
+    onPauseToggle: () -> Unit,
+) {
     GlassSurface(Modifier.height(40.dp), GlassShapes.Pill) {
         Row(
-            Modifier.align(Alignment.Center).padding(horizontal = 16.dp),
+            Modifier.align(Alignment.Center).padding(start = if (solved) 16.dp else 4.dp, end = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            if (!solved) {
+                GlassIconButton(
+                    if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                    if (paused) "Continue" else "Pause",
+                    onPauseToggle,
+                    glass = false,
+                    size = 32.dp,
+                )
+            }
             LinearProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.width(64.dp).height(4.dp).clip(CircleShape),
