@@ -45,7 +45,7 @@ Built and running: M0–M3 and M5 in full, most of M4. Setup steps are in `SETUP
 - **Not done yet:**
   - Colour sorting in the tray. (Edge-piece helpers were removed by choice: finding the
     edges is part of the puzzle.)
-  - Play-screen "⋯" sheet. Ghost opacity, the timer and the table are in Settings.
+  - Play-screen "⋯" sheet. The timer and the table are in Settings.
   - Share image on completion.
   - Remote Config kill-switch.
   - Reduced-motion cross-fades.
@@ -83,7 +83,7 @@ Pure Jigsaw):
 | Rotation on/off (difficulty) | v1 |
 | Edge pieces only | Dropped: players find the edges themselves |
 | Tray on/off (pieces start in a tray, or scattered) | v1 |
-| Ghost image with adjustable opacity | v1 |
+| Ghost image with adjustable opacity | Dropped: Peek shows the picture |
 | Peek at the full picture | v1 (press and hold) |
 | Snap together, lock into the frame | v1 |
 | Autosave and resume, library of puzzles | v1 |
@@ -339,7 +339,7 @@ fun BoardState.apply(op: BoardOp): BoardState   // pure and deterministic
 ### Rendering
 - **One canvas.** A single Compose `Canvas` draws, from bottom to top:
   - the table;
-  - the frame outline and ghost image;
+  - the frame outline;
   - the locked area, cached as one bitmap and redrawn only when it grows;
   - loose groups in stacking order;
   - the piece you've lifted;
@@ -585,7 +585,7 @@ read in order to join. The photo and the moves stay visible to members only.
 - **Top left:** back.
 - **Bottom bar:** Peek (press and hold shows the whole picture on glass), next to the tray and
   fit buttons. **Top right:** "⋯", a sheet with:
-  ghost-image opacity, table colour, frame, restart, show timer.
+  table colour, frame, restart, show timer.
 - **Bottom:** a glass tray handle. Swipe up for the tray, with filter chips (colour
   colour sorting later). Drag pieces out onto the table.
 - **Together:** avatar dots in their seat colours at the top centre. Tap them for the code,
@@ -686,8 +686,7 @@ changes.
 - theme, table colour, glass tier;
 - snap strength;
 - default rotation and default start (tray or scattered);
-- show timer;
-- default ghost opacity.
+- show timer.
 
 Compile-time tunables stay in `AppConfig`.
 

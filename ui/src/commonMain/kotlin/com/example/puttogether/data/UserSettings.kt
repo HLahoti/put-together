@@ -81,10 +81,6 @@ class UserSettings(private val prefs: KeyValueStore) {
     private val _showTimer = bool(K_TIMER, false)
     val showTimer: StateFlow<Boolean> = _showTimer.asStateFlow()
 
-    private val _ghostOpacity = float(K_GHOST, 0f)
-    /** 0..0.6: how strongly the photo shows inside the frame. */
-    val ghostOpacity: StateFlow<Float> = _ghostOpacity.asStateFlow()
-
     private val _playerName = MutableStateFlow(prefs.getString(K_NAME) ?: "")
     /** Shown to others in a room. Empty until the player picks one. */
     val playerName: StateFlow<String> = _playerName.asStateFlow()
@@ -121,7 +117,6 @@ class UserSettings(private val prefs: KeyValueStore) {
     fun setDefaultStart(s: StartLayout) { _defaultStart.value = s; prefs.putString(K_START, s.name) }
     fun setDefaultFrame(on: Boolean) = put(K_FRAME, on, _defaultFrame)
     fun setShowTimer(on: Boolean) = put(K_TIMER, on, _showTimer)
-    fun setGhostOpacity(v: Float) = put(K_GHOST, v.coerceIn(0f, 0.6f), _ghostOpacity)
 
     private fun put(key: String, v: Boolean, flow: MutableStateFlow<Boolean>) {
         flow.value = v
@@ -145,7 +140,6 @@ class UserSettings(private val prefs: KeyValueStore) {
         const val K_START = "start"
         const val K_FRAME = "frame"
         const val K_TIMER = "timer"
-        const val K_GHOST = "ghost"
         const val K_NAME = "name"
         const val K_PHOTO_CONSENT = "photoConsent"
         const val K_CHECK_UPDATES = "checkForUpdates"

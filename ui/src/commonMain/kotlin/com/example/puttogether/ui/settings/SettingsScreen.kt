@@ -66,7 +66,6 @@ fun SettingsScreen(
     val strength by settings.hapticStrength.collectAsState()
     val glass by settings.glassMode.collectAsState()
     val snap by settings.snapStrength.collectAsState()
-    val ghost by settings.ghostOpacity.collectAsState()
     val timer by settings.showTimer.collectAsState()
     val rotation by settings.defaultRotation.collectAsState()
     val start by settings.defaultStart.collectAsState()
@@ -143,13 +142,6 @@ fun SettingsScreen(
                     GlassChip("Frosted", glass == GlassMode.FROSTED, onClick = { settings.setGlassMode(GlassMode.FROSTED) })
                     GlassChip("Solid", glass == GlassMode.SOLID, onClick = { settings.setGlassMode(GlassMode.SOLID) })
                 }
-                GlassSlider(
-                    "Picture in the frame",
-                    if (ghost <= 0.01f) "Off" else "${(ghost * 100).toInt()}%",
-                    ghost,
-                    onValueChange = settings::setGhostOpacity,
-                    valueRange = 0f..0.6f,
-                )
                 GlassSwitchRow("Show timer", timer, settings::setShowTimer)
             }
 

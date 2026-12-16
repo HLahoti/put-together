@@ -40,7 +40,7 @@ class SkiaBoardPainter(
 
     private val spritePaint = Paint().apply { isAntiAlias = true }
     private val shadowPaint = Paint().apply { color = 0xFF000000.toInt() }
-    private val ghostPaint = Paint()
+    private val revealPaint = Paint()
     private val framePaint = Paint().apply { isAntiAlias = true; mode = PaintMode.STROKE }
     private val frameFill = Paint().apply { color = AppConfig.Board.FRAME_FILL.toArgb() }
     private val peerPaint = Paint().apply { isAntiAlias = true; mode = PaintMode.STROKE }
@@ -61,10 +61,6 @@ class SkiaBoardPainter(
             framePaint.color = AppConfig.Board.FRAME_STROKE.toArgb()
             framePaint.strokeWidth = 1.5f / cam.scale
             c.drawRect(frameRect, framePaint)
-        }
-        if (f.ghostAlpha > 0f) {
-            ghostPaint.setAlphaf(f.ghostAlpha)
-            c.drawImageRect(image, imageRect, frameRect, SamplingMode.LINEAR, ghostPaint, true)
         }
 
         val held = f.drag?.let { f.board.groupOf(it.piece) } ?: -1
@@ -92,11 +88,11 @@ class SkiaBoardPainter(
 
         if (f.reveal > 0f) {
             val t = f.board.transform(0)
-            ghostPaint.setAlphaf(f.reveal)
+            revealPaint.setAlphaf(f.reveal)
             c.save()
             c.translate(t.x.toFloat(), t.y.toFloat())
             c.rotate(t.degrees)
-            c.drawImageRect(image, imageRect, frameRect, SamplingMode.LINEAR, ghostPaint, true)
+            c.drawImageRect(image, imageRect, frameRect, SamplingMode.LINEAR, revealPaint, true)
             c.restore()
         }
         c.restore()
@@ -197,7 +193,7 @@ class SkiaBoardPainter(
     }
 }
 
-/** Cuts the sprites within [budgetBytes], and keeps the photo at no more than 2048 px for peek, ghost and reveal. */
+/** Cuts the sprites within [budgetBytes], and keeps the photo at no more than 2048 px for peek and reveal. */
 class SkiaBoardPainters(private val budgetBytes: Long) : BoardPainters {
 
     override suspend fun build(cut: PuzzleCut, image: ImageBitmap, onProgress: (Float) -> Unit): BoardPainter {

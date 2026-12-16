@@ -44,7 +44,7 @@ class SpriteBoardPainter(
     }
 }
 
-/** Cuts the sprites within [budgetBytes], and keeps the photo at no more than 2048 px for peek, ghost and reveal. */
+/** Cuts the sprites within [budgetBytes], and keeps the photo at no more than 2048 px for peek and reveal. */
 class SpriteBoardPainters(private val budgetBytes: Long) : BoardPainters {
 
     override suspend fun build(cut: PuzzleCut, image: ImageBitmap, onProgress: (Float) -> Unit): BoardPainter {

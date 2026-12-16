@@ -15,14 +15,13 @@ class RenderFrame(
     val settles: List<Settle>,
     val settleOf: IntArray,
     val now: Long,
-    val ghostAlpha: Float,
     val reveal: Float,
     val peers: List<Peer>,
     val frame: Boolean,
 )
 
 /**
- * Draws one puzzle's board: the frame, the ghost photo, the pieces in
+ * Draws one puzzle's board: the frame, the pieces in
  * stacking order, the held group on top, and the finished photo fading in.
  * Each platform brings its own, because pre-rendering the pieces is where
  * they differ (android.graphics on Android, Skia in the browser); everything

@@ -314,7 +314,6 @@ class PlayViewModel(
                 settles = settles,
                 settleOf = settleOf,
                 now = nanoTime(),
-                ghostAlpha = if (solved) 0f else settings.ghostOpacity.value,
                 reveal = reveal,
                 peers = peersForDrawing(),
                 frame = session.spec.frame,

@@ -12,7 +12,7 @@ import com.example.puttogether.core.session.Peer
 import com.example.puttogether.render.PieceSprites
 
 /**
- * Draws the board onto a native canvas: frame, ghost photo, locked pieces,
+ * Draws the board onto a native canvas: frame, locked pieces,
  * loose groups in stacking order, the held group on top, and the finished
  * photo fading in at the end. No allocation per frame.
  */
@@ -23,7 +23,7 @@ class BoardRenderer(
 ) {
     private val spritePaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val shadowPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply { color = android.graphics.Color.BLACK }
-    private val ghostPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val revealPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val framePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val frameFill = Paint().apply { color = AppConfig.Board.FRAME_FILL.toArgb() }
     private val peerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -40,10 +40,6 @@ class BoardRenderer(
             framePaint.color = AppConfig.Board.FRAME_STROKE.toArgb()
             framePaint.strokeWidth = 1.5f / cam.scale
             c.drawRect(frameRect, framePaint)
-        }
-        if (f.ghostAlpha > 0f) {
-            ghostPaint.alpha = (f.ghostAlpha * 255).toInt()
-            c.drawBitmap(image, null, frameRect, ghostPaint)
         }
 
         val held = f.drag?.let { f.board.groupOf(it.piece) } ?: -1
@@ -71,11 +67,11 @@ class BoardRenderer(
 
         if (f.reveal > 0f) {
             val t = f.board.transform(0)
-            ghostPaint.alpha = (f.reveal * 255).toInt()
+            revealPaint.alpha = (f.reveal * 255).toInt()
             c.save()
             c.translate(t.x.toFloat(), t.y.toFloat())
             c.rotate(t.degrees)
-            c.drawBitmap(image, null, frameRect, ghostPaint)
+            c.drawBitmap(image, null, frameRect, revealPaint)
             c.restore()
         }
         c.restore()
