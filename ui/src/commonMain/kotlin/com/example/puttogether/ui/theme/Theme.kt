@@ -68,7 +68,7 @@ fun TableStyle.colors(): Pair<Color, Color> = when (this) {
     TableStyle.DUSK -> Color(0xFF2A3038) to Color(0xFF101317)
     TableStyle.FELT -> Color(0xFF24443A) to Color(0xFF0B1714)
     TableStyle.SLATE -> Color(0xFF34404F) to Color(0xFF12171E)
-    TableStyle.SAND -> Color(0xFFE6DFD2) to Color(0xFFBFB5A4)
+    TableStyle.SAND -> Color(0xFF4D4436) to Color(0xFF1B1813)
 }
 
 /** The calm backdrop behind every screen. */
