@@ -85,6 +85,11 @@ fun LobbyScreen(
     /** Opens the platform's photo picker, for a new puzzle to host. */
     onNewPhoto: () -> Unit,
     onRoom: (String) -> Unit,
+    /**
+     * A picture shared from another app (Android), to host: opened on the
+     * new-puzzle screen as soon as the lobby shows (after the photo notice, the first time).
+     */
+    openSharedPhoto: (() -> Unit)? = null,
 ) {
     val table by settings.table.collectAsState()
     val puzzles by library.puzzles.collectAsState()
@@ -101,6 +106,9 @@ fun LobbyScreen(
             // A room link from someone who has been here before: no need to ask anything.
             started = true
             vm.join(joinCode, onRoom)
+        } else if (openSharedPhoto != null) {
+            started = true
+            photoConsent.run(openSharedPhoto)
         }
     }
 

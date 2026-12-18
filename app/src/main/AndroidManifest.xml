@@ -40,6 +40,34 @@
                 <data android:pathPrefix="/r/" />
             </intent-filter>
         </activity>
+        <!-- A picture shared from another app: two share-sheet entries, a puzzle on your own
+             or one to host in a room. Both open MainActivity, which tells them apart by name. -->
+        <activity-alias
+            android:name=".ShareSolo"
+            android:exported="true"
+            android:label="@string/share_solo"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".ShareTogether"
+            android:exported="true"
+            android:label="@string/share_together"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity-alias>
     </application>
 
 </manifest>

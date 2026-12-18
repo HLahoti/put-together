@@ -41,12 +41,14 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,6 +97,11 @@ fun HomeScreen(
     offerAndroidApp: Boolean = false,
     /** Tells the player about new versions (Android); null where there are none to get (browsers). */
     updates: UpdateChecker? = null,
+    /**
+     * A picture shared from another app (Android): opened on the new-puzzle
+     * screen as soon as this screen shows (after the photo notice, the first time).
+     */
+    openSharedPhoto: (() -> Unit)? = null,
 ) {
     val puzzles by library.puzzles.collectAsState()
     val table by settings.table.collectAsState()
@@ -103,6 +110,15 @@ fun HomeScreen(
     var androidCard by remember { mutableStateOf(false) }
     val photoConsent = rememberPhotoConsent(settings)
     val insets = WindowInsets.safeDrawing.asPaddingValues()
+    // Saved, so coming back from the new puzzle doesn't open the shared picture again.
+    var sharedOpened by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        val open = openSharedPhoto ?: return@LaunchedEffect
+        if (sharedOpened) return@LaunchedEffect
+        sharedOpened = true
+        photoConsent.run(open)
+    }
 
     GlassHost(
         background = { mod ->

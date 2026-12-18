@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
@@ -41,32 +42,64 @@ import com.example.puttogether.ui.together.TogetherNav
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
 
-@Serializable object HomeRoute
+/** [photo]: a picture shared from another app, opened on the new-puzzle screen once Home shows. */
+@Serializable data class HomeRoute(val photo: String? = null)
 @Serializable object SettingsRoute
 @Serializable object SoundLabRoute
 @Serializable data class CreateRoute(val uri: String? = null, val sample: Int = -1, val forRoom: Boolean = false)
 @Serializable data class PlayRoute(val id: String)
 
+/** A picture shared from another app's share sheet: its content [uri], and whether it's for a room. */
+data class SharedPicture(val uri: String, val together: Boolean)
+
 /**
  * [roomLink]: a room code from a tapped room link (MainActivity), opened in the
  * Together lobby; [onRoomLinkHandled] clears it once it has been.
+ * [sharedPicture]: likewise, a picture shared from another app.
  */
 @Composable
-fun AppRoot(container: AppContainer, roomLink: StateFlow<String?>, onRoomLinkHandled: () -> Unit) {
+fun AppRoot(
+    container: AppContainer,
+    roomLink: StateFlow<String?>,
+    onRoomLinkHandled: () -> Unit,
+    sharedPicture: StateFlow<SharedPicture?>,
+    onSharedPictureHandled: () -> Unit,
+) {
     val glassMode by container.settings.glassMode.collectAsState()
     val tier = remember(glassMode) { glassTierFor(glassMode, container.bestGlass) }
     PutTogetherTheme {
         CompositionLocalProvider(LocalGlassTier provides tier, LocalHaptics provides container.haptics) {
-            AppNav(container, roomLink, onRoomLinkHandled)
+            AppNav(container, roomLink, onRoomLinkHandled, sharedPicture, onSharedPictureHandled)
         }
     }
 }
 
 @Composable
-private fun AppNav(c: AppContainer, roomLink: StateFlow<String?>, onRoomLinkHandled: () -> Unit) {
+private fun AppNav(
+    c: AppContainer,
+    roomLink: StateFlow<String?>,
+    onRoomLinkHandled: () -> Unit,
+    sharedPicture: StateFlow<SharedPicture?>,
+    onSharedPictureHandled: () -> Unit,
+) {
     val nav = rememberNavController()
     val context = LocalContext.current
     val linkCode by roomLink.collectAsState()
+    val shared by sharedPicture.collectAsState()
+    val current by nav.currentBackStackEntryAsState()
+    val inRoom = current?.destination?.hasRoute<TogetherNav.Room>() == true
+    LaunchedEffect(shared, inRoom) {
+        val picture = shared ?: return@LaunchedEffect
+        // In a room: keep it until they've left (the room's own "Leave" step,
+        // which a share mustn't skip), then open it.
+        if (inRoom) return@LaunchedEffect
+        onSharedPictureHandled()
+        if (picture.together) {
+            nav.navigate(TogetherNav.Lobby(photo = picture.uri)) { popUpTo<HomeRoute>() }
+        } else {
+            nav.navigate(HomeRoute(photo = picture.uri)) { popUpTo<HomeRoute> { inclusive = true } }
+        }
+    }
     // Each time the app comes to the front; UpdateChecker skips it when it asked recently.
     LifecycleResumeEffect(Unit) {
         c.updates.checkIfDue()
@@ -82,11 +115,12 @@ private fun AppNav(c: AppContainer, roomLink: StateFlow<String?>, onRoomLinkHand
     }
     NavHost(
         navController = nav,
-        startDestination = HomeRoute,
+        startDestination = HomeRoute(),
         enterTransition = { fadeIn() },
         exitTransition = { fadeOut() },
     ) {
-        composable<HomeRoute> {
+        composable<HomeRoute> { entry ->
+            val route = entry.toRoute<HomeRoute>()
             val picker = rememberPhotoPicker { nav.navigate(CreateRoute(uri = it.toString())) }
             HomeScreen(
                 library = c.library,
@@ -97,6 +131,7 @@ private fun AppNav(c: AppContainer, roomLink: StateFlow<String?>, onRoomLinkHand
                 onTogether = { nav.navigate(TogetherNav.Lobby()) },
                 onSettings = { nav.navigate(SettingsRoute) },
                 updates = c.updates,
+                openSharedPhoto = route.photo?.let { uri -> { nav.navigate(CreateRoute(uri = uri)) } },
             )
         }
         composable<SettingsRoute> {

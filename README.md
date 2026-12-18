@@ -14,7 +14,7 @@
 
 ## What it does
 
-- **Your own photos.** Turn any photo into a puzzle, choosing how many pieces (12 to 1000) and how varied their shapes are, with a live preview of the cuts.
+- **Your own photos.** Turn any photo into a puzzle, choosing how many pieces (12 to 1000) and how varied their shapes are, with a live preview of the cuts. On Android you can also share a picture from any app (Photos, Files, a chat) to **Solo puzzle** or **Puzzle together**.
 - **Play offline.** Pieces snap together and lock into the frame, with a tray to keep pieces off the table. Hold the eye button to see the finished picture. Progress saves automatically.
 - **Play together.** Host a puzzle and share the room's link or 6-letter code. Up to 8 friends can join and solve it with you in real time, in the app or in a browser at [puttogether.pages.dev](https://puttogether.pages.dev); the link opens whichever they have.
 - Haptics, quiet sound effects (in the browser too) and a translucent "liquid glass" look.

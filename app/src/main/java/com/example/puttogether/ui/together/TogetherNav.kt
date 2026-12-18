@@ -19,8 +19,11 @@ import kotlinx.serialization.Serializable
 
 /** The Together screens: the lobby and a room. */
 object TogetherNav {
-    /** [joinCode]: from a room link; filled in, and joined at once if the player has a name. */
-    @Serializable data class Lobby(val hostId: String? = null, val joinCode: String? = null)
+    /**
+     * [joinCode]: from a room link; filled in, and joined at once if the player has a name.
+     * [photo]: a picture shared from another app, opened on the new-puzzle screen to host.
+     */
+    @Serializable data class Lobby(val hostId: String? = null, val joinCode: String? = null, val photo: String? = null)
     @Serializable data class Room(val code: String)
 
     fun graph(builder: NavGraphBuilder, nav: NavController, c: AppContainer) {
@@ -41,6 +44,7 @@ object TogetherNav {
                 onRoom = { code ->
                     nav.navigate(Room(code)) { popUpTo<HomeRoute>() }
                 },
+                openSharedPhoto = route.photo?.let { uri -> { nav.navigate(CreateRoute(uri = uri, forRoom = true)) } },
             )
         }
         builder.composable<Room> { entry ->
@@ -55,7 +59,7 @@ object TogetherNav {
             }
             val context = LocalContext.current
             val sharing = remember(context) { shareSheet(context) }
-            RoomScreen(vm, c.settings, c.rooms, c.appScope, sharing, route.code, onLeft = { nav.popBackStack(HomeRoute, inclusive = false) })
+            RoomScreen(vm, c.settings, c.rooms, c.appScope, sharing, route.code, onLeft = { nav.popBackStack<HomeRoute>(inclusive = false) })
         }
     }
 }
