@@ -155,12 +155,12 @@ Why split it this way:
 | `CutGenerator` | `ClassicCutGenerator`, `SquareCutGenerator` | Organic (wavy) cuts, Whimsy shapes |
 | `PieceRenderer` | `SpriteAtlasRenderer` | Shader-filled paths (less memory, more GPU) |
 | `ImageImporter` | Photo Picker + crop | Share-sheet intake, camera |
-| `PuzzleLibrary` | JSON files in `filesDir` | Room DB, backup |
+| `PuzzleLibrary` | JSON files in `filesDir` | Room DB, cloud sync (draft in §15) |
 | `PuzzleSession` | `LocalPuzzleSession`, `OnlinePuzzleSession` | Race mode, spectator |
 | `OnlineClient` / `RoomSession` | `RtdbOnlineClient` | Firestore, own WebSocket server |
 | `SharedImageStore` | RTDB chunks | Firestore chunks (separate free quota pool), Cloud Storage if ever on Blaze |
 | `PresenceChannel` | RTDB presence with `onDisconnect` | Anything that can broadcast small updates |
-| `PlayerProfile` | Name kept on the device | Google sign-in |
+| `PlayerProfile` | Name kept on the device | Google sign-in (draft in §15) |
 | `Haptics` | `VibratorHaptics` | No-op, haptics + sound |
 | Glass tier | Liquid / Frosted / Tinted | Another glass library, or Compose built-ins |
 
@@ -389,7 +389,7 @@ fun BoardState.apply(op: BoardOp): BoardState   // pure and deterministic
 
   It uses kotlinx.serialization, like ReversiApp's `GameStore`, and corrupt files are dropped on read.
 - **Autosave** runs 1 s after each drop and in `onStop`. There's no Save button.
-- **Solo never touches Firebase.**
+- **Solo never touches Firebase**, unless the player signs in to sync (draft in §15).
 
 ---
 
@@ -779,6 +779,264 @@ share-sheet import, Kotlin Multiplatform / iOS.
 
 ---
 
+## 15. Accounts and sync (draft, 18 Dec 2026)
+
+Not built yet. Sync needs Cloud Storage, which needs the paid Blaze plan, so going ahead
+with this ends "Firebase stays on the free Spark plan". Blaze keeps the Spark allowances,
+so a quiet month still costs about nothing.
+
+### 15.1 Goals
+- **Optional.** Everything works without an account, as now. Signing in adds one thing:
+  your library (puzzles, photos, progress) on every device you sign in on, which also
+  backs it up. That matters most in the browser, where Safari may clear a site's IndexedDB
+  after a week without a visit.
+- **One identity.** Signing in upgrades the anonymous user the device already has for
+  rooms, so rooms keep the same uid.
+- **Calm.** You sign in from Settings and nowhere else. There are no sign-in walls or reminders.
+- **Swappable.** Accounts and the cloud library sit behind interfaces, chosen in
+  `AppContainer` and `WebContainer` like everything else.
+
+Not in v1: syncing settings (a phone and a laptop want different tables and volumes),
+sharing puzzles between accounts, and playing one solo puzzle on two devices at the same moment.
+
+### 15.2 Sign-in
+
+| Provider | When | How |
+| --- | --- | --- |
+| Google | v1 | Android: Credential Manager's "Sign in with Google" button flow; its ID token becomes a Firebase credential. Browser: `signInWithPopup` |
+| Apple | With an iOS app | App Store rule 4.8 asks for a privacy-friendly option next to Google |
+| Email link | If players ask | Passwordless, and free in Firebase Auth |
+
+Skipped: passwords (resets, leaks) and phone numbers (each SMS costs money).
+
+- **Linking, not replacing.** The device is already signed in anonymously for rooms.
+  Signing in calls `linkWithCredential` (Android) or `linkWithPopup` (browser), so the uid
+  stays the same and nothing has to move.
+- **The account already exists** because the player signed in on another device first.
+  Linking fails with `credential-already-in-use`, so the device signs in with that
+  credential instead and takes the account's uid:
+  - Puzzles already on the device are uploaded to the account. They're local files, so nothing is lost.
+  - A room this device is in under the old uid is left first, because seats belong to `auth.uid`.
+- **A different account than last time** on this device (a shared computer) asks before
+  uploading the puzzles already there.
+- **Browser popups.** Like the file picker (`PhotoConsent.agree`), the popup has to open
+  from inside the click. Use the popup, not a redirect: redirects break in browsers that block
+  third-party storage, because the site (`pages.dev`) and Firebase's `authDomain`
+  (`firebaseapp.com`) differ.
+- **Android setup.** Add the debug and release SHA-1 and SHA-256 fingerprints to the Firebase app.
+  Sign-in works for sideloaded installs on phones with Google Play services.
+- **Name.** If the player hasn't chosen a name, their Google first name fills it in (they can still
+  change it). The name syncs; other settings don't.
+- **Signing out** goes back to a new anonymous user. It asks whether to keep the puzzles on this
+  device (the default) or remove them, for shared computers.
+
+### 15.3 Where the data goes
+
+Rooms stay on Realtime Database. The library goes to Firestore and Cloud Storage.
+
+| Data | Store | Why |
+| --- | --- | --- |
+| Rooms (ops, presence, the room's photo) | Realtime Database, as now | Chatty and short-lived (§8.1) |
+| Puzzle records and boards | Firestore, one document per puzzle | Many small documents, rarely read. Firestore stores them for ~$0.18/GiB-month against RTDB's $5/GB, and can return "what changed since X" without keeping a connection open |
+| Photos and thumbnails | Cloud Storage | Files, not database rows. Blaze only |
+
+```
+Firestore
+users/{uid}                        name, createdAt
+users/{uid}/puzzles/{id}           record (PuzzleRecord JSON), board (SavedBoard JSON), imageHash,
+                                   boardEpoch, savedAt (device clock), updatedAt (server time),
+                                   deleted (tombstone)
+
+Cloud Storage
+users/{uid}/images/{sha256}.webp   the puzzle's photo: the exact bytes whose hash is spec.imageHash
+users/{uid}/thumbs/{sha256}.webp   its 512 px library thumbnail
+```
+
+- **Photos are stored by hash.** Two puzzles from one photo share a file. Files never change,
+  and every download is checked against its hash, as rooms already do.
+- **The stored photo goes up, not the 1600 px room copy.** The stored photo (3072 px at quality 90, roughly
+  1–2 MB; to be measured on real photos) is what `spec.imageHash` names. A smaller copy would
+  give the same puzzle a different spec on each device.
+- **The board is one string field, exempt from indexing.** At 1000 pieces it's under ~100 KB of
+  JSON, well inside Firestore's 1 MiB per document.
+
+### 15.4 Sync
+
+`SyncedPuzzleLibrary` wraps `StoredPuzzleLibrary` and implements `PuzzleLibrary`, so screens
+don't change. Each device's own library stays the source of truth, and the cloud is how
+devices catch up with each other.
+
+- **Push.** A local save marks the puzzle as changed. Changes upload at most once a minute while
+  playing (`AppConfig.Sync.PUSH_INTERVAL_MS`), and at once when a puzzle is closed, solved,
+  reset or deleted, and on `onStop` or `pagehide`. A new puzzle uploads its photo and
+  thumbnail before its document, so a document never names a missing photo. The list of
+  changed puzzles is kept on the device, so it survives a restart.
+- **Pull.** Pulls run at launch (once sign-in is restored), when the app comes back after a minute or more,
+  and for one puzzle just before it opens. A pull asks for documents whose `updatedAt` is later
+  than the last pull, minus a minute of overlap, since applying a change twice is harmless.
+  There are no listeners, so solo play never holds a connection.
+- **Photos download when needed.** A pulled puzzle arrives with its thumbnail. Its photo downloads the
+  first time it's opened, behind the same progress ring rooms use. Offline, the card says
+  "Connect to download this puzzle". A new phone with 30 puzzles fetches about 1.5 MB of
+  thumbnails, not 30–60 MB of photos.
+- **Deleting** writes a tombstone (`deleted: true`), so another device's copy isn't uploaded
+  again. Tombstones are kept, since they're tiny. The photo is deleted once no other live puzzle
+  of the player names its hash.
+- **Conflicts** happen when the same puzzle is played on two devices between syncs:
+  - v1: the board saved last (`savedAt`) wins whole.
+  - Then: merge them. Boards already behave like the rooms' sync model (§8.4): joins only grow. The
+    merged board joins every piece joined on either device, locks every group locked on
+    either, and takes positions from the newer save. This is a pure `SavedBoard.merge` in
+    `:core`, tested like the convergence test.
+  - A reset bumps `boardEpoch`, and a newer epoch wins outright, so a deliberate restart
+    isn't merged back into the old progress.
+- **First sign-in on a device with puzzles** uploads them all, after the notice in §15.8.
+  If two devices both had puzzles, both end up with both libraries.
+
+### 15.5 Interfaces
+
+Both live in `:core`, next to `OnlineClient`. `CloudLibrary` carries the record and board as
+JSON strings, so `:online-firebase` never needs the library's types (like `RtdbWire`).
+
+```kotlin
+interface AccountService {
+    /** Null while the player has only the anonymous identity that rooms use. */
+    val account: StateFlow<Account?>
+    /** What this build offers, e.g. [GOOGLE]. Empty hides Settings → Account. */
+    val providers: List<SignInProvider>
+    /** Links the current anonymous user if it can, otherwise signs in to the existing account. */
+    suspend fun signIn(provider: SignInProvider): Account
+    suspend fun signOut()
+    /** Deletes the cloud library, then the user. May ask the player to sign in again first. */
+    suspend fun deleteAccount()
+}
+data class Account(val uid: String, val name: String?, val email: String?, val provider: SignInProvider)
+enum class SignInProvider { GOOGLE, APPLE, EMAIL_LINK }
+
+/** The signed-in player's library in the cloud. */
+interface CloudLibrary {
+    suspend fun changesSince(cursor: String?): CloudChanges   // changed documents and the next cursor
+    suspend fun get(id: String): CloudPuzzle?
+    suspend fun put(puzzle: CloudPuzzle)
+    suspend fun putPicture(hash: String, image: ByteArray, thumb: ByteArray, onProgress: (Float) -> Unit)
+    suspend fun picture(hash: String, onProgress: (Float) -> Unit): ByteArray
+    suspend fun thumbnail(hash: String): ByteArray
+    suspend fun deletePictureIfUnused(hash: String)
+}
+class CloudPuzzle(
+    val id: String, val record: String, val board: String?, val imageHash: String,
+    val boardEpoch: Int, val savedAt: Long, val deleted: Boolean,
+)
+```
+
+- **Changes to `PuzzleLibrary`:**
+  - `imageBytes` can now download, so it takes an optional progress callback.
+  - The list marks puzzles whose photo isn't on this device yet.
+  - `PuzzleRecord` gains `boardEpoch`.
+- **Firebase, in `:online-firebase`:**
+  - `FirebaseAccountService`: Credential Manager and FirebaseAuth on Android, `firebase/auth` in the browser.
+  - `FirestoreCloudLibrary`: Firestore and Storage on Android. In the browser it uses `firebase/firestore/lite`,
+    which has no listeners or offline cache (this design needs neither) and is much smaller,
+    plus `firebase/storage`.
+  - Check how much the Firestore SDK adds to the APK.
+- **Browser downloads** with `getBytes` need a CORS rule on the bucket for the site's address
+  (and localhost, for `serve.sh`).
+
+### 15.6 Rules
+- **Firestore.**
+  - Everything under `users/{uid}` is readable and writable only when `request.auth.uid == uid` and
+    the sign-in provider isn't anonymous, so anonymous room players can't fill the storage.
+  - A puzzle document needs a UUID id and `updatedAt == request.time`. The board must be
+    ≤ 200 KB and the record must pass the same spec checks as rooms. `boardEpoch` never goes down.
+- **Storage.**
+  - `users/{uid}/images/…` and `thumbs/…` are for their owner only, not anonymous.
+  - Names must be 64 hex characters plus `.webp`, and `contentType` must be `image/webp`.
+  - Photos may be up to 8 MB and thumbnails up to 256 KB.
+  - Files can be created and deleted, never overwritten.
+- **Tests.** `rules-tests/` adds the Firestore and Storage emulators, with one test per allow
+  path and one per expected denial, as now.
+- **App Check** on Firestore, Storage and RTDB:
+  - Android uses Play Integrity. Its default requires an app recognized by Play, so for sideloaded APKs set the
+    console to check device integrity instead, or ship on Play first.
+  - The browser uses reCAPTCHA.
+- **Limits.** Rules can't cap how much one player stores. App Check, the per-file caps and a budget alert
+  cover that for now. A nightly function that totals storage per player can come later.
+
+### 15.7 Deleting an account
+
+Google Play requires a way to delete an account from inside the app and from a web page, and the
+deletion must cover the account's data.
+- **Settings → Account → Delete account** asks once. It then deletes every puzzle document,
+  photo and thumbnail, then `users/{uid}`, then the user. Firebase may ask the player to sign in again first.
+- **The web page** is the same screen on the site, which is the whole app:
+  `https://puttogether.pages.dev/settings`. That's the link for Play's Data safety form.
+- **Backstop.** The Delete User Data extension (Blaze) deletes `users/{UID}` (recursively) and
+  the `users/{UID}` Storage folder when a user is deleted, so a deletion cut off halfway still finishes.
+
+### 15.8 Screens
+- **Settings → Account**, at the top of Settings, shown only when a backend is set up:
+  - Signed out: "Keep your puzzles on all your devices" and **Sign in with Google**.
+  - Signed in:
+    - name and email;
+    - one status line ("Backed up just now", "Uploading 3 of 12…", "Waiting for a connection");
+    - **Sign out** and **Delete account**.
+- **Before the first sign-in**, a notice like the photo notice: "Signing in backs up your
+  puzzles and their photos to your account, so they're on every device you sign in on. Only
+  you can see them. They're deleted when you delete the puzzle or your account."
+  **I agree** · **Not now**.
+- **Home.**
+  - A puzzle whose photo isn't here yet shows its thumbnail with a small cloud mark.
+  - When signed in, deleting a puzzle asks "Delete from all your devices?".
+- **Nowhere else.** No banners and no reminders (§9.1).
+- **README.** Its Privacy section changes when this ships: a signed-in player's photos stay until
+  they delete them.
+
+### 15.9 Cost
+
+Here is an example: 10,000 signed-in players with 30 puzzles each. Photo sizes are estimates, and the
+prices are the list prices on 18 Dec 2026.
+
+| | Amount | Per month |
+| --- | --- | --- |
+| Photos | 300K × ~1.5 MB ≈ 450 GB | ~$12 at $0.026/GB |
+| Thumbnails | 300K × ~40 KB ≈ 12 GB | < $1 |
+| Puzzle documents | 300K × ~20 KB ≈ 6 GB | ~$1 |
+| Board uploads | ~60 writes per hour played. 2,000 player-hours a day is ~120K writes | ~$3–5 (20K writes a day are free) |
+| Downloads | Thumbnails on new devices, photos when opened | Mostly inside Storage's free 100 GB a month |
+| Sign-in | | Free up to 50K monthly active users |
+
+That's about $20 a month, or $0.002 per player. Photos make up most of it. If that grows, Cloudflare
+R2 ($0.015/GB and no download fees) can store them behind the same `CloudLibrary`.
+
+### 15.10 M7 Accounts and sync
+- **First:** Blaze with a budget alert, and App Check enforced.
+- **Then, in order:**
+  1. The Firestore and Storage rules, and their tests.
+  2. `AccountService` with Google on both platforms: linking, the existing-account case,
+     signing out, and Settings → Account.
+  3. `CloudLibrary`, `SyncedPuzzleLibrary`, the notice, downloading photos when they're opened, and tombstones.
+  4. Deleting an account, in the app and on the site, plus the extension.
+  5. `SavedBoard.merge` in place of last-writer-wins.
+- *Done when:*
+  - a puzzle started on the phone carries on in the browser, at the same board, after signing in on both;
+  - deleting it on one device removes it from the other, and it doesn't come back;
+  - signing in on a second device that has its own puzzles leaves both libraries on both;
+  - a puzzle played offline on two devices keeps every join from both (after step 5);
+  - after deleting the account, nothing is left under `users/{uid}` in Firestore or Storage
+    (checked on the emulators);
+  - the rules suite passes, including that an anonymous user can't write under `users/`.
+
+### 15.11 Decisions for you (and the defaults I'll use)
+1. **Blaze for this.** *Default: yes, when sync is built,* with a budget alert. Spark has no Cloud Storage.
+2. **Firestore for the library, RTDB stays for rooms.** *Default: yes* (§15.3).
+3. **Which photo goes up.** *Default: the stored 3072 px photo.* The 1600 px room copy
+   would cost a fraction as much to keep, but gives each device a different spec.
+4. **Providers.** *Default: Google now, and Apple with an iOS app.*
+5. **Signing out.** *Default: keep the puzzles on the device.*
+6. **What syncs.** *Default: the library and the player's name, not settings.*
+
+---
+
 ## Sources
 
 - Jigsaw app features: [Jigsaw Puzzle⁺](https://apps.apple.com/app/id1571760112),
@@ -807,6 +1065,14 @@ share-sheet import, Kotlin Multiplatform / iOS.
   [Backdrop docs](https://kyant.gitbook.io/backdrop),
   [KMP port (API-level table)](https://github.com/Kashif-E/KMPLiquidGlass),
   [Compose November '26 release](https://developer.android.com/blog/posts/jetpack-compose-november-2026-release)
+- Accounts and sync (§15): [Firebase redirect best practices](https://firebase.google.com/docs/auth/web/redirect-best-practices),
+  [Firestore pricing](https://firebase.google.com/docs/firestore/pricing),
+  [Identity Platform pricing](https://cloud.google.com/identity-platform/pricing),
+  [Play account deletion](https://support.google.com/googleplay/android-developer/answer/13327111),
+  [Delete User Data extension](https://firebase.google.com/docs/extensions/official/delete-user-data),
+  [App Check with Play Integrity](https://firebase.google.com/docs/app-check/android/play-integrity-provider),
+  [App Review Guidelines 4.8](https://developer.apple.com/app-store/review/guidelines/#login-services),
+  [R2 pricing](https://developers.cloudflare.com/r2/pricing)
 - Minimal game UI: [Apple HIG: designing for games](https://developer.apple.com/design/human-interface-guidelines/designing-for-games.md),
   [Unity: game UI/UX basics](https://unity.com/blog/video-game-ui-ux-basics),
   [Google Play: building games with people in mind](https://medium.com/googleplaydev/how-to-build-mobile-games-with-people-in-mind-cdc480967fcc),
