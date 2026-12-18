@@ -107,6 +107,12 @@ object AppConfig {
         /** Double tap zooms in by this factor (and back out to fit). */
         const val DOUBLE_TAP_ZOOM: Float = 2.5f
 
+        /** With the zoom locked, a pinch or scroll that asks for this much zoom (in or out) pulses the lock button. */
+        const val ZOOM_LOCK_NOTICE: Float = 1.15f
+
+        /** The lock button pulses at most this often, however long someone keeps pinching. */
+        const val ZOOM_LOCK_PULSE_GAP_MS: Long = 700L
+
         /** Frame outline and fill. */
         val FRAME_STROKE: Color = Color(0x33FFFFFF)
         val FRAME_FILL: Color = Color(0x14000000)
@@ -139,6 +145,9 @@ object AppConfig {
 
         /** Controls fade to this while a piece is held. */
         const val CHROME_DIM_ALPHA: Float = 0.25f
+
+        /** "Zoom locked" / "Zoom unlocked" shows above the bottom bar for this long. */
+        const val ZOOM_LOCK_TOAST_MS: Long = 1400L
     }
 
     // Haptics: the Android vibration patterns are in HapticPatterns (app

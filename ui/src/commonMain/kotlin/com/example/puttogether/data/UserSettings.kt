@@ -81,6 +81,10 @@ class UserSettings(private val prefs: KeyValueStore) {
     private val _showTimer = bool(K_TIMER, true)
     val showTimer: StateFlow<Boolean> = _showTimer.asStateFlow()
 
+    private val _zoomLocked = bool(K_ZOOM_LOCK, false)
+    /** Pinches, the mouse wheel and double taps leave the zoom alone (the lock in the play screen's bottom bar). */
+    val zoomLocked: StateFlow<Boolean> = _zoomLocked.asStateFlow()
+
     private val _playerName = MutableStateFlow(prefs.getString(K_NAME) ?: "")
     /** Shown to others in a room. Empty until the player picks one. */
     val playerName: StateFlow<String> = _playerName.asStateFlow()
@@ -117,6 +121,7 @@ class UserSettings(private val prefs: KeyValueStore) {
     fun setDefaultStart(s: StartLayout) { _defaultStart.value = s; prefs.putString(K_START, s.name) }
     fun setDefaultFrame(on: Boolean) = put(K_FRAME, on, _defaultFrame)
     fun setShowTimer(on: Boolean) = put(K_TIMER, on, _showTimer)
+    fun setZoomLocked(on: Boolean) = put(K_ZOOM_LOCK, on, _zoomLocked)
 
     private fun put(key: String, v: Boolean, flow: MutableStateFlow<Boolean>) {
         flow.value = v
@@ -140,6 +145,7 @@ class UserSettings(private val prefs: KeyValueStore) {
         const val K_START = "start"
         const val K_FRAME = "frame"
         const val K_TIMER = "timer"
+        const val K_ZOOM_LOCK = "zoomLock"
         const val K_NAME = "name"
         const val K_PHOTO_CONSENT = "photoConsent"
         const val K_CHECK_UPDATES = "checkForUpdates"

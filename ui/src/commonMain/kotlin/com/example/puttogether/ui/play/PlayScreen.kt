@@ -1,6 +1,10 @@
 package com.example.puttogether.ui.play
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -54,6 +58,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -64,6 +69,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.input.pointer.pointerInput
@@ -74,7 +80,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -96,6 +104,7 @@ import com.example.puttogether.platform.canBlur
 import com.example.puttogether.ui.theme.TableBackground
 import com.example.puttogether.ui.theme.colors
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
 /** Where the board sits on screen, shared by the tray so drags can cross between them. */
@@ -272,7 +281,17 @@ private fun PlayChrome(
     val insets = WindowInsets.safeDrawing.asPaddingValues()
     val dim by animateFloatAsState(if (vm.drag != null) AppConfig.Motion.CHROME_DIM_ALPHA else 1f, label = "chrome")
     val showTimer by settings.showTimer.collectAsState()
+    val zoomLocked by settings.zoomLocked.collectAsState()
     var peeking by remember { mutableStateOf(false) }
+    // "Zoom locked" / "Zoom unlocked" after the lock button is pressed; each press restarts the timer.
+    var toastShown by remember { mutableStateOf(false) }
+    var toastLocked by remember { mutableStateOf(false) }
+    var toastPresses by remember { mutableIntStateOf(0) }
+    LaunchedEffect(toastPresses) {
+        if (toastPresses == 0) return@LaunchedEffect
+        delay(AppConfig.Motion.ZOOM_LOCK_TOAST_MS)
+        toastShown = false
+    }
     if (vm.paused) peeking = false
 
     Box(Modifier.fillMaxSize().padding(insets)) {
@@ -315,6 +334,13 @@ private fun PlayChrome(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             AnimatedVisibility(
+                toastShown,
+                enter = slideInVertically { it / 2 } + fadeIn(),
+                exit = fadeOut(),
+            ) {
+                ZoomLockToast(toastLocked)
+            }
+            AnimatedVisibility(
                 vm.trayOpen,
                 enter = slideInVertically { it / 2 } + fadeIn(),
                 exit = slideOutVertically { it / 2 } + fadeOut(),
@@ -325,6 +351,12 @@ private fun PlayChrome(
                 ToolButton(Icons.Rounded.Inventory2, if (vm.trayOpen) "Hide tray" else "Show tray", vm.trayOpen, badge = vm.trayPieces.size) { vm.toggleTray() }
                 PeekButton(peeking, onPeek = { peeking = it })
                 ToolButton(Icons.Rounded.FitScreen, "Fit to screen", false) { vm.fitAll() }
+                ZoomLockButton(zoomLocked, vm.zoomRefusals) {
+                    vm.toggleZoomLock()
+                    toastLocked = settings.zoomLocked.value
+                    toastShown = true
+                    toastPresses++
+                }
             }
         } }
 
@@ -460,15 +492,64 @@ private fun PeekButton(peeking: Boolean, onPeek: (Boolean) -> Unit) {
     }
 }
 
+/**
+ * Locks the zoom (pinches, wheel, double tap). Pulses whenever the lock stops
+ * a zoom attempt ([refusals] goes up), so a board that won't zoom points at why.
+ */
+@Composable
+private fun ZoomLockButton(locked: Boolean, refusals: Int, onClick: () -> Unit) {
+    val scale = remember { Animatable(1f) }
+    // Starts at the current count, so coming back to the screen doesn't pulse for old refusals.
+    var seen by remember { mutableIntStateOf(refusals) }
+    LaunchedEffect(refusals) {
+        if (refusals == seen) return@LaunchedEffect
+        seen = refusals
+        scale.animateTo(1.3f, tween(110))
+        scale.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessMedium))
+    }
+    ToolButton(
+        if (locked) ZoomLockIcons.Locked else ZoomLockIcons.Unlocked,
+        if (locked) "Unlock zoom" else "Lock zoom",
+        locked,
+        modifier = Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value },
+        onClick = onClick,
+    )
+}
+
+/** Says what the lock button just did; sits above the tray and bottom bar for a moment. */
+@Composable
+private fun ZoomLockToast(locked: Boolean) {
+    GlassSurface(Modifier.height(36.dp).semantics { liveRegion = LiveRegionMode.Polite }, GlassShapes.Pill) {
+        Row(
+            Modifier.align(Alignment.Center).padding(start = 12.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                if (locked) ZoomLockIcons.Locked else ZoomLockIcons.Unlocked,
+                null,
+                tint = AppConfig.Palette.OnGlass,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                if (locked) "Zoom locked" else "Zoom unlocked",
+                style = MaterialTheme.typography.labelLarge,
+                color = AppConfig.Palette.OnGlass,
+            )
+        }
+    }
+}
+
 @Composable
 private fun ToolButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
     selected: Boolean,
+    modifier: Modifier = Modifier,
     badge: Int = 0,
     onClick: () -> Unit,
 ) {
-    Box {
+    Box(modifier) {
         Box(
             Modifier
                 .size(44.dp)

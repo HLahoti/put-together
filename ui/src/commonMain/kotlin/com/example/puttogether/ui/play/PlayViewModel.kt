@@ -2,6 +2,7 @@ package com.example.puttogether.ui.play
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -35,6 +36,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
+import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
 
@@ -296,12 +299,14 @@ class PlayViewModel(
 
     fun zoom(factor: Float, focus: Offset) {
         if (!ready) return
+        if (settings.zoomLocked.value) return zoomRefused(factor)
         cameraTo = null
         camera = clamp(camera.zoomed(factor, focus))
     }
 
     fun doubleTap(at: Offset) {
         if (!ready) return
+        if (settings.zoomLocked.value) return zoomRefused(AppConfig.Board.DOUBLE_TAP_ZOOM)
         val fit = fitCamera()
         val target = if (camera.scale < fit.scale * 1.6f) {
             clamp(camera.zoomed(AppConfig.Board.DOUBLE_TAP_ZOOM, at))
@@ -311,6 +316,34 @@ class PlayViewModel(
         animateCamera(target)
     }
 
+    /** Locks or unlocks the zoom (pinches, wheel, double tap), remembered across puzzles. */
+    fun toggleZoomLock() = settings.setZoomLocked(!settings.zoomLocked.value)
+
+    /** Goes up each time the zoom lock stops a real zoom attempt; the lock button pulses on it. */
+    var zoomRefusals by mutableIntStateOf(0)
+        private set
+    private var refusedZoom = 1f
+    private var refusedAt = 0L
+    private var pulsedAt = 0L
+
+    /**
+     * Two-finger pans wobble the zoom a little, so a pinch only counts once the
+     * zoom it asked for adds up to [AppConfig.Board.ZOOM_LOCK_NOTICE] within one
+     * gesture; and the button pulses at most every [AppConfig.Board.ZOOM_LOCK_PULSE_GAP_MS].
+     */
+    private fun zoomRefused(factor: Float) {
+        val now = nanoTime()
+        if (now - refusedAt > 400_000_000L) refusedZoom = 1f
+        refusedAt = now
+        refusedZoom *= factor
+        if (abs(ln(refusedZoom)) < ln(AppConfig.Board.ZOOM_LOCK_NOTICE)) return
+        refusedZoom = 1f
+        if (now - pulsedAt < AppConfig.Board.ZOOM_LOCK_PULSE_GAP_MS * 1_000_000L) return
+        pulsedAt = now
+        zoomRefusals++
+    }
+
+    /** Still works while the zoom is locked: it's a deliberate press. */
     fun fitAll() {
         if (ready) animateCamera(fitCamera())
     }
